@@ -79,6 +79,8 @@ class AmzproShop
         'AMZPRO_RELAY_SINCE',
         'AMZPRO_RELAY_CRON_URL',
         'AMZPRO_CRON_MODE',
+        // 1.6.30: the marketplaces the seller sells on, for the order import.
+        'AMZPRO_ORDER_MARKETPLACES',
     ];
 
     /**

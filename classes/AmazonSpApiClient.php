@@ -415,6 +415,12 @@ class AmazonSpApiClient
      *
      * @return string ISO 4217 currency code for listings on that marketplace
      */
+    /** True for an Amazon store the module knows (not a test or non-retail channel). */
+    public static function isKnownMarketplace($marketplaceId)
+    {
+        return isset(self::$marketplaceCurrencies[(string) $marketplaceId]);
+    }
+
     public static function currencyForMarketplace($marketplaceId)
     {
         if (isset(self::$marketplaceCurrencies[$marketplaceId])) {

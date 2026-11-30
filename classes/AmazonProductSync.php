@@ -2952,6 +2952,19 @@ class AmazonProductSync
         // the discount only while it is open.
         $this->applyPricingExtras($attributes, $r);
 
+        // A product Amazon does not have yet must come with a list price
+        // without VAT (1.6.30); without a pre-discount price it is the price
+        // itself. A list price in the profile's attributes still wins.
+        if (!isset($attributes['list_price']) && empty($r['amazon_asin']) && empty($r['amazon_exists'])
+            && (float) $r['ps_price'] > 0) {
+            $rate = $idProduct > 0 ? (float) Tax::getProductTaxRate($idProduct, null, AmzproShop::context()) : 0.0;
+            $attributes['list_price'] = [[
+                'value' => round((float) $r['ps_price'] / (1 + $rate / 100), 2),
+                'currency' => AmazonSpApiClient::currencyForMarketplace($this->marketplaceId),
+                'marketplace_id' => $this->marketplaceId,
+            ]];
+        }
+
         // Preorder: a future availability date becomes Amazon's restock date.
         if (AmzproShop::get('AMZPRO_PREORDER', $this->shopId()) && !empty($r['ps_available_date'])
             && isset($attributes['fulfillment_availability'][0])

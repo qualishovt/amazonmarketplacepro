@@ -128,6 +128,10 @@ withStagedSnapshot(function () use ($db, $p, $t, $main, $idShop, $catLive, $catN
         check('new product: manufacturer', $new['attributes']['manufacturer'][0]['value'], 'Schwietz');
         check('new product: brand from the shop', $new['attributes']['brand'][0]['value'], 'LIMLESSPRO');
         check('new product: EAN type in lower case, as the listing schema wants', $new['attributes']['externally_assigned_product_identifier'][0]['type'], 'ean');
+        $newRate = (float) Tax::getProductTaxRate($pidTitle, null, AmzproShop::context());
+        check('new product: list price without VAT (1.6.30)', $new['attributes']['list_price'][0]['value'], round(19.95 / (1 + $newRate / 100), 2));
+        check('new product: list price currency', $new['attributes']['list_price'][0]['currency'], AmazonSpApiClient::currencyForMarketplace($main));
+        check('known ASIN: no list price invented', isset($c['ZZE-ASIN'][1]['attributes']['list_price']), false);
 
         // "Also send title, description, brand and images": a live listing
         // with a product type gets the full data again, as before 1.6.29.

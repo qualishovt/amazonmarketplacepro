@@ -224,6 +224,76 @@ class AmazonOrderImporter
         }
     }
 
+    /** How long the list of the seller's marketplaces is kept (seconds). */
+    private static $participationsTtl = 86400;
+
+    /**
+     * The marketplaces orders are fetched from (1.6.30).
+     *
+     * One European seller account sells on every marketplace of its region
+     * (Amazon.de, .fr, .it, ...), and a buyer on Amazon.fr orders the same
+     * offer. The shop's main marketplace therefore fetches the orders of
+     * every marketplace the seller takes part in; a marketplace added under
+     * Multi-Account fetches only its own. Amazon's list is kept for a day; if
+     * it cannot be read, the main marketplace alone is used.
+     *
+     * @return string[]
+     */
+    private function orderMarketplaceIds()
+    {
+        $ids = [$this->marketplaceId];
+        if ($this->marketplaceId !== (string) AmzproShop::get('AMZPRO_MARKETPLACE_ID', $this->idShop)) {
+            return $ids;
+        }
+
+        $cached = json_decode((string) AmzproShop::get('AMZPRO_ORDER_MARKETPLACES', $this->idShop), true);
+        if (is_array($cached) && isset($cached['at'], $cached['ids']) && is_array($cached['ids'])
+            && time() - (int) $cached['at'] < self::$participationsTtl) {
+            $found = $cached['ids'];
+        } else {
+            $found = $this->participatingMarketplaces();
+            if ($found === null) {
+                // Not cached: the next import asks again.
+                $found = (is_array($cached) && isset($cached['ids']) && is_array($cached['ids'])) ? $cached['ids'] : [];
+            } else {
+                AmzproShop::set('AMZPRO_ORDER_MARKETPLACES', json_encode(['at' => time(), 'ids' => $found]), $this->idShop);
+            }
+        }
+        foreach ($found as $id) {
+            if (is_string($id) && $id !== '' && !in_array($id, $ids, true)) {
+                $ids[] = $id;
+            }
+        }
+
+        // Amazon takes at most 50 marketplaces per call.
+        return array_slice($ids, 0, 50);
+    }
+
+    /**
+     * Marketplaces the seller takes part in, from the Sellers API.
+     *
+     * @return string[]|null null when Amazon did not answer
+     */
+    private function participatingMarketplaces()
+    {
+        $resp = $this->client->request('GET', '/sellers/v1/marketplaceParticipations', []);
+        if ($resp === false || !isset($resp['status']) || $resp['status'] >= 400 || !is_array($resp['body'])) {
+            return null;
+        }
+        $rows = isset($resp['body']['payload']) && is_array($resp['body']['payload']) ? $resp['body']['payload'] : [];
+        $ids = [];
+        foreach ($rows as $row) {
+            $id = isset($row['marketplace']['id']) ? (string) $row['marketplace']['id'] : '';
+            $on = !isset($row['participation']['isParticipating']) || !empty($row['participation']['isParticipating']);
+            // Amazon's test and non-retail channels carry no shop orders.
+            if ($id !== '' && $on && AmazonSpApiClient::isKnownMarketplace($id)) {
+                $ids[] = $id;
+            }
+        }
+
+        return $ids;
+    }
+
     public function importNewOrders($createdAfter)
     {
         $this->ensureTables();
@@ -243,7 +313,7 @@ class AmazonOrderImporter
         $orders = [];
         $nextToken = null;
         do {
-            $query = ['MarketplaceIds' => $this->marketplaceId];
+            $query = ['MarketplaceIds' => implode(',', $this->orderMarketplaceIds())];
             if ($nextToken !== null) {
                 // When NextToken is set, Amazon ignores the other filter criteria.
                 $query['NextToken'] = $nextToken;
