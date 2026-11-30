@@ -2957,12 +2957,7 @@ class AmazonProductSync
         // itself. A list price in the profile's attributes still wins.
         if (!isset($attributes['list_price']) && empty($r['amazon_asin']) && empty($r['amazon_exists'])
             && (float) $r['ps_price'] > 0) {
-            $rate = $idProduct > 0 ? (float) Tax::getProductTaxRate($idProduct, null, AmzproShop::context()) : 0.0;
-            $attributes['list_price'] = [[
-                'value' => round((float) $r['ps_price'] / (1 + $rate / 100), 2),
-                'currency' => AmazonSpApiClient::currencyForMarketplace($this->marketplaceId),
-                'marketplace_id' => $this->marketplaceId,
-            ]];
+            $attributes['list_price'] = $this->listPriceAttribute((float) $r['ps_price'], $idProduct);
         }
 
         // Preorder: a future availability date becomes Amazon's restock date.
@@ -3172,12 +3167,30 @@ class AmazonProductSync
         // The pre-discount shop price becomes Amazon's crossed-out list price.
         if (AmzproShop::get('AMZPRO_SEND_LIST_PRICE', $this->shopId()) && (float) $r['ps_list_price'] > 0
             && (float) $r['ps_list_price'] > (float) $r['ps_price']) {
-            $attributes['list_price'] = [[
-                'value' => AmazonListingSettings::applyRounding($r['ps_list_price']),
-                'currency' => AmazonSpApiClient::currencyForMarketplace($this->marketplaceId),
-                'marketplace_id' => $this->marketplaceId,
-            ]];
+            $attributes['list_price'] = $this->listPriceAttribute(
+                AmazonListingSettings::applyRounding($r['ps_list_price']),
+                isset($r['id_product']) ? (int) $r['id_product'] : 0
+            );
         }
+    }
+
+    /**
+     * Amazon's list price: the price with VAT and the same without it, as
+     * the listing schema asks for both (1.6.30).
+     *
+     * @param float $gross the price as sent to Amazon (VAT included)
+     * @param int $idProduct for the product's tax rate
+     */
+    private function listPriceAttribute($gross, $idProduct)
+    {
+        $rate = $idProduct > 0 ? (float) Tax::getProductTaxRate((int) $idProduct, null, AmzproShop::context()) : 0.0;
+
+        return [[
+            'value' => round((float) $gross / (1 + $rate / 100), 2),
+            'value_with_tax' => round((float) $gross, 2),
+            'currency' => AmazonSpApiClient::currencyForMarketplace($this->marketplaceId),
+            'marketplace_id' => $this->marketplaceId,
+        ]];
     }
 
     /** Condition note for a non-new listing condition, or ''. */
