@@ -9,7 +9,8 @@ pending it says so. These are attestations subject to third-party assessment —
 an accurate modest answer is worth more than an overclaimed one, and anything
 untrue is worse than a gap honestly declared.
 
-Last verified: 1 September 2026.
+Last verified: 1 September 2026. Scope, scanning and log review re-checked
+3 December 2026; see the lapse recorded in `schedule.md`.
 
 Companion documents: `data-handling.md` (what data exists, who controls it and
 how long it stays), `change-management.md` (how a change reaches a merchant),
@@ -49,10 +50,18 @@ tells us only how many tasks it ran.
 **In-scope systems** are therefore: the relay, and the developer endpoints and
 accounts that administer it. Nothing else.
 
-**No Amazon Information has ever been retrieved.** The associated Amazon seller
-account has never been active; every SP-API call has returned 403. No order or
-buyer data has been imported into any IntelliPresta system at any time. This is
-checkable against Amazon's own logs.
+**What has been retrieved so far** (corrected 3 December 2026). Until
+November 2026 no Amazon Information had been retrieved by anyone using the
+module: our own seller account was never active and every call returned 403.
+That is still true of our own account. On 12 November 2026 the first merchant
+connected, and their shop imports real Amazon orders into their own database.
+No order is imported into any system IntelliPresta operates.
+
+**Support is the exception to "we never see it".** When a merchant asks for
+help and gives us an account in their back office, the operator can see
+whatever that account can see, Amazon orders included. What applies to that
+access is in `data-handling.md`, "Support access". It has been used for one
+merchant so far.
 
 ---
 
@@ -352,7 +361,7 @@ now runs on any change to hosting or tooling.
 > *How does your organization track remediation progress of findings identified
 > from vulnerability scans and penetration tests?*
 
-**Scanning.** OWASP ZAP runs against the relay and the public site every 30
+**Scanning.** OWASP ZAP is due against the relay and the public site every 30
 days (`tools/vuln-scan.sh`), and a full active scan plus a manual checklist
 runs annually. Reports are committed to `docs/security/scans/<date>/`, so a
 scan can be shown afterwards rather than merely asserted. A static analysis
@@ -419,6 +428,10 @@ is a small enough surface that a fix can be live within the hour.
 
 | Item | Status |
 |---|---|
+| Scans missed in October and November 2026 | The 30-day scan was not run between 2 September and 3 December 2026. Resumed 3 December, 0 failures. Recorded in `schedule.md` |
+| Log reviews missed since the first merchant | Due fortnightly from 12 November 2026, not done. Archiving ran on its own schedule; the review of the whole window is outstanding |
+| Relay and site answered plain HTTP | Found 3 December 2026 (finding 12). Redirect written and tested; closed only once it is deployed and re-checked |
+| AI assistant used for support work | See `data-handling.md`, "Support access" |
 | SSH password authentication | Server-wide on this hosting tier; provider confirmed 1 Sep 2026 it cannot be disabled per account. Compensating controls in §2 |
 | Plain FTP | As above — same confirmation, same compensating controls |
 | Additional FTP account | Removed. The cPanel default remains and cannot be deleted |

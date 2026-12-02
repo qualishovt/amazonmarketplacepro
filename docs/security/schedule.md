@@ -55,19 +55,19 @@ After installing the archive job, confirm it the next day with
 
 | Task | Cadence | Command / reference | Last done | Next due |
 |---|---|---|---|---|
-| Review relay access logs | Fortnightly | `php log-archive.php review` | 1 Sep 2026 | on first merchant |
-| Static security scan | Before each release | `php tools/security-scan.php` | 1 Sep 2026 | each release |
-| Vulnerability scan | Every 30 days | `tools/vuln-scan.sh` | 1 Sep 2026 | 1 Oct 2026 |
+| Review relay access logs | Fortnightly | `php log-archive.php review` | 1 Sep 2026 | **overdue** since 26 Nov 2026 |
+| Static security scan | Before each release | `php tools/security-scan.php` | 3 Dec 2026 | each release |
+| Vulnerability scan | Every 30 days | `tools/vuln-scan.sh` | 3 Dec 2026 | 2 Jan 2027 |
 | Penetration test | Annually | `tools/vuln-scan.sh --full` + manual checklist | — | see below |
 | Review incident response plan | Every 6 months | `incident-response.md` | 1 Sep 2026 | 1 Mar 2027 |
 | Rotate passwords on in-scope accounts | Annually | Password manager | 1 Sep 2026 | 1 Sep 2027 |
 | Rotate LWA client secret | Annually | `secret-tool.php encrypt` | 1 Sep 2026 | 1 Sep 2027 |
 | Review SSH authorised keys | Annually and on any hosting change | `~/.ssh/authorized_keys` | 1 Sep 2026 | 1 Sep 2027 |
 
-The log review is listed as due "on first merchant" rather than a date because
-the relay currently carries no merchant traffic. Reviewing an empty window
-fortnightly would be theatre; the archive still runs daily from now, so when
-the first merchant connects there is already history behind them.
+The log review was deferred until the first merchant connected, because the
+relay carried no merchant traffic. That happened on 12 November 2026, so the
+first review was due on 26 November. It was missed. The archive runs daily by
+cron regardless, so the window can still be reviewed in full.
 
 ## What each review actually checks
 
@@ -112,3 +112,4 @@ itself the evidence the cadence was kept.
 |---|---|---|
 | 1 Sep 2026 | Relay access logs, first run, 30-day window | 4,334 requests. 4,308 were eBay's own account-deletion notifications from its published IP ranges, answered 200 — legitimate. One host walked the full list of sensitive filenames: 4 refused 403, 3 absent 404, nothing served. **That host was us** ( 37.114.181.112, the operator's own address ) running the external verification checks earlier the same day -- not a third party. The first review misread it as hostile scanning, which is worth recording: a review that cannot tell its own traffic from an attacker's is not yet a control. **The review itself was defective**: it listed six of the seven probes, omitting the GET for `.ipresta-key` because the pattern matched `.key` and the filename contains `-key`. Fixed in `b139b03`; the matcher now works from named rules and the report grades 403/404 as correct rather than asserting all must be 403. |
 | 2 Sep 2026 | Production verification after the firewall block was lifted | The host unblocked 37.114.181.112 and named the trigger: `CAPTCHA_DOS_ALERT` after 101 CAPTCHA requests — the spider answering an interstitial challenge repeatedly, not request volume as such. Reachability confirmed (site 200, relay endpoints unchanged). **TRACE re-checked against production and closed**: the site answers 501, and `/spapi/login.php` answers 200 with the page itself, byte-identical to GET, `Content-Type: text/html` — a probe header sent with the request appears nowhere in the response. LiteSpeed does not echo, so Cross-Site Tracing is not possible; the finding raised on the staging Apache does not carry over. Headers verified live: HSTS, CSP, X-Frame-Options, Permissions-Policy, COOP/CORP present on both, COEP on the relay, no `X-Powered-By`. **Level 2 support refused the active scan outright**, so the annual test stays on the staging replica and `tools/vuln-scan.sh --full` now refuses production. Seven requests total; no further block. |
+| 3 Dec 2026 | Lapse found while preparing for Amazon's Data Security Assessment | **The 30-day vulnerability scan was not run in October or November**, and **the fortnightly log review was not started** when the first merchant connected on 12 November. Nothing reminded the operator: both were dates in this file and nothing else. The scan was run the same day: 0 failures, nothing new, reports in `scans/2026-12-03/`. The manual checklist found that plain HTTP was served (finding 12). Finding 11 passed its 30 November date unfixed. The log review needs a shell on the server and is outstanding. The policy documents were corrected where they said no Amazon Information had ever been retrieved and did not mention support access. |

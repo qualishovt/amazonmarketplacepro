@@ -4,7 +4,7 @@ Companion to `sp-api-security-controls.md`. That document answers Amazon's
 questions; this one is the underlying policy, and states which data exists,
 where it lives, who controls it, and how long it stays.
 
-Last reviewed: 1 September 2026. Reviewed every six months with the incident
+Last reviewed: 3 December 2026 (support access added). Reviewed every six months with the incident
 response plan — see `schedule.md`.
 
 ---
@@ -22,7 +22,9 @@ answers to a security questionnaire wrong:
 | Controller | — | The merchant |
 
 The module is software the merchant installs and runs. IntelliPresta does not
-host it, cannot reach it, and receives no copy of what it processes. The relay
+host it, has no standing access to it, and receives no copy of what it
+processes. The one way we come into contact with a merchant's data is support
+the merchant asks for - see "Support access" below. The relay
 exchanges an OAuth code for a token and returns it; it has no database and
 keeps no session.
 
@@ -120,9 +122,42 @@ then a customer is anonymised only when every order they have is an Amazon order
 already cleared: someone who also buys directly from the shop is never touched,
 because that relationship is not Amazon's data.
 
+## Support access
+
+Added 3 December 2026, because support work had started and this policy did
+not mention it.
+
+**What happens.** A merchant who wants help can give the operator an account in
+their own PrestaShop back office. That account shows what the merchant's own
+staff see, which can include imported Amazon orders. The module is installed,
+configured and checked there. Nothing is exported to our systems.
+
+**Rules from 3 December 2026:**
+
+- Access is given by the merchant, with an account of its own that they can
+  switch off at any time. We ask them to switch it off when the work is done.
+- It is used for the task the merchant asked for, and for nothing else.
+- Buyer names, addresses, phone numbers and e-mail addresses are not copied
+  into notes, tickets, the repository or test data. Orders are referred to by
+  Amazon order number.
+- Merchants are asked to black out buyer details in screenshots. One that
+  arrives with them is deleted as soon as it has been read.
+- Buyer details are not given to an AI assistant.
+- Login details are never stored in the repository or in notes.
+
+**What had happened before these rules.** Between 12 November and 2 December
+2026 the operator worked in one merchant's back office, using an AI assistant
+(Claude, by Anthropic) to do it. On 30 November the merchant sent a screenshot
+of one Amazon order showing the buyer's name, address and phone number, and it
+was opened in that assistant. The working copy was deleted on 3 December; the
+conversation it was part of is still held in the operator's account. It is
+recorded here because the statement below was not accurate while that was
+going on.
+
 ## Sharing
 
-Amazon Information is shared with **no outside party**. There are no
+The software shares Amazon Information with **no outside party**. The exception
+on our side is the support case recorded above. There are no
 sub-processors, no analytics on any page that handles it, no third-party
 error-reporting service, and no external system that receives it. The only
 external destination in the processing record is Amazon itself.

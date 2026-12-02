@@ -98,4 +98,18 @@ Options -Indexes
     RewriteEngine On
     RewriteCond %{REQUEST_METHOD} ^(TRACE|TRACK)
     RewriteRule .* - [R=405,L]
+
+    # Plain HTTP is not served (finding 12, 3 December 2026). HSTS covers
+    # browsers that have been here before; this covers everything else. A page
+    # request is sent to https. Anything else - a POST carrying a token - is
+    # refused rather than redirected, so a misconfigured caller fails instead
+    # of going on sending credentials in the clear. The host condition keeps
+    # the local staging copy, which has no TLS, working.
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP_HOST} ^(www\.)?intellipresta\.com$ [NC]
+    RewriteCond %{REQUEST_METHOD} !^(GET|HEAD)$
+    RewriteRule .* - [F,L]
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP_HOST} ^(www\.)?intellipresta\.com$ [NC]
+    RewriteRule .* https://intellipresta.com%{REQUEST_URI} [R=301,L]
 </IfModule>

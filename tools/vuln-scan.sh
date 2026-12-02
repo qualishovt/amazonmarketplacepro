@@ -48,6 +48,13 @@ THROTTLE="-config scanner.threadPerHost=1 -config scanner.delayInMs=400"
 THROTTLE="$THROTTLE -config spider.thread=1"
 THROTTLE="$THROTTLE -config connection.timeoutInSecs=45"
 
+# The demo shops are outside the scan: full PrestaShop catalogues with
+# synthetic data and no Amazon Information. Crawling them would send hundreds
+# of requests to the shared host and trip the block described above.
+EXCLUDE='^https?://[^/]*intellipresta\.com/demo.*$'
+THROTTLE="$THROTTLE -config globalexcludeurl.url_list.url(0).regex=$EXCLUDE"
+THROTTLE="$THROTTLE -config globalexcludeurl.url_list.url(0).enabled=true"
+
 # The targets. The relay is the system that handles Amazon credentials; the
 # site shares the host and so shares its exposure.
 TARGETS=(

@@ -36,9 +36,11 @@ the Automation screen.
 | Hosting account compromised | Both of the above, plus relay code could be altered to capture tokens in transit |
 | Source repository compromised | Malicious code could reach merchants through an update |
 | Amazon developer account compromised | The OAuth redirect URI could be repointed to harvest merchants' refresh tokens |
+| A merchant's support account misused (added 3 December 2026) | Whoever holds it sees that shop's orders, including buyer details. Contain by asking the merchant to disable the account at once; notify as below |
 
-Merchant order and buyer data is not among these. It lives in each merchant's
-own PrestaShop database and is never transmitted to IntelliPresta.
+Except for the last row, merchant order and buyer data is not among these. It
+lives in each merchant's own PrestaShop database and is never transmitted to
+IntelliPresta's systems.
 
 ## Detection
 
@@ -164,3 +166,4 @@ requires this plan to be rewritten rather than amended.
 | Reviewed | By | Outcome |
 |---|---|---|
 | 1 September 2026 | Operator | Plan established; notification deadline and review cadence set |
+| 3 December 2026 | Operator | Scope only, not a full review: support access to merchants' shops added. Full review still due 1 March 2027 |

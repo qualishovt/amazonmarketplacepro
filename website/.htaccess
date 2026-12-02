@@ -70,4 +70,11 @@ Redirect 301 /marketplaces/pro.html /marketplaces/marketplace-pro.html
     RewriteEngine On
     RewriteCond %{REQUEST_METHOD} ^(TRACE|TRACK)
     RewriteRule .* - [R=405,L]
+
+    # Plain HTTP goes to https (finding 12, 3 December 2026). The certificate
+    # challenge is left alone so renewal never depends on the redirect.
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP_HOST} ^(www\.)?intellipresta\.com$ [NC]
+    RewriteCond %{REQUEST_URI} !^/\.well-known/
+    RewriteRule .* https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
 </IfModule>
