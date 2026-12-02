@@ -82,10 +82,11 @@ withStagedSnapshot(function () use ($db, $p, $t, $main, $idShop, $catLive, $catN
         $row('ZZE-SIBLING', 0, 'ps_only', '', 2, 0);
         $idProfile = AmazonProfile::save(['name' => 'ZZE Endkappen', 'product_type' => 'SPORTING_GOODS', 'marketplace_id' => $main,
             'browse_nodes' => '2509246031', 'is_variation' => 0, 'variation_attributes' => '', 'attributes' => [],
-            'raw_attributes_json' => json_encode(['supplier_declared_dg_hz_regulation' => [['value' => 'not_applicable', 'marketplace_id' => $main]]]),
+            'raw_attributes_json' => json_encode(['supplier_declared_dg_hz_regulation' => [['value' => 'not_applicable', 'marketplace_id' => $main]],
+                'size' => [['value' => 'profile size', 'marketplace_id' => $main]], ]),
             'latency' => '', 'shipping_template' => '', 'price_markup' => '', 'gtin_exemption' => 0, 'categories' => [], ]);
         $db->insert('amazonmarketplacepro_product_setting', ['id_shop' => 0, 'id_product' => $pidProfile, 'sync' => 1,
-            'id_profile' => (int) $idProfile, 'date_add' => date('Y-m-d H:i:s'), 'date_upd' => date('Y-m-d H:i:s')]);
+            'id_profile' => (int) $idProfile, 'amazon_size' => '49 x 33 x 14 mm', 'model_name' => 'Elnagh Marlin', 'date_add' => date('Y-m-d H:i:s'), 'date_upd' => date('Y-m-d H:i:s')]);
         $db->insert('amazonmarketplacepro_product_setting', ['id_shop' => 0, 'id_product' => $pidNoPrice, 'sync' => 1,
             'sync_price' => 0, 'sync_quantity' => 1, 'date_add' => date('Y-m-d H:i:s'), 'date_upd' => date('Y-m-d H:i:s')]);
         $db->insert('amazonmarketplacepro_product_setting', ['id_shop' => 0, 'id_product' => $pidTitle, 'sync' => 1,
@@ -107,6 +108,46 @@ withStagedSnapshot(function () use ($db, $p, $t, $main, $idShop, $catLive, $catN
         check('product profile: full listing with the profile type', [$c['ZZE-PROF'][0], $prof['requirements'], $prof['productType']], ['PUT', 'LISTING', 'SPORTING_GOODS']);
         check('product profile: browse node and raw attribute', [$prof['attributes']['recommended_browse_nodes'][0]['value'],
             $prof['attributes']['supplier_declared_dg_hz_regulation'][0]['value']], ['2509246031', 'not_applicable']);
+
+        check('product size and model name win over the profile (1.6.31)', [$prof['attributes']['size'][0]['value'],
+            $prof['attributes']['model_name'][0]['value']], ['49 x 33 x 14 mm', 'Elnagh Marlin']);
+
+        // 1.6.31: the feed follows the same rules as the direct send.
+        check('pending count = what is sent', $sync->countPending(), 6);
+        $feed = [];
+        foreach ($sync->collectFeedMessages(500)['messages'] as $msg) {
+            $feed[$msg['sku']] = $msg;
+        }
+        check('feed: same products as the direct send', [count($feed), isset($feed['ZZE-NOID'])], [6, false]);
+        check('feed: live listing is patched, not replaced', [$feed['ZZE-LIVE']['operationType'],
+            $feed['ZZE-LIVE']['patches'] == $c['ZZE-LIVE'][1]['patches'], ], ['PATCH', true]);
+        check('feed: new product in full', [$feed['ZZE-PROF']['operationType'], $feed['ZZE-PROF']['requirements']], ['UPDATE', 'LISTING']);
+
+        // 1.6.31: another marketplace.
+        $fr = ($main === 'A13V1IB3VIYZZH') ? 'APJ6JRA9NG5V4' : 'A13V1IB3VIYZZH';
+        $frRow = function ($sku, $exists, $idProduct) use ($db, $idShop, $fr) {
+            $db->insert('amazonmarketplacepro_product', ['id_shop' => $idShop, 'marketplace_id' => $fr, 'seller_sku' => $sku,
+                'id_product' => $idProduct, 'ps_exists' => 1, 'ps_name' => 'Shop name', 'ps_price' => 19.95, 'ps_quantity' => 30,
+                'ps_id_category_default' => 2, 'amazon_exists' => $exists, 'sync_direction' => $exists ? 'conflict' : 'ps_only',
+                'date_add' => date('Y-m-d H:i:s'), 'date_upd' => date('Y-m-d H:i:s'), ]);
+        };
+        $db->update('amazonmarketplacepro_product', ['amazon_asin' => 'B0PROF0001'], "`seller_sku` = 'ZZE-PROF' AND `marketplace_id` = ''");
+        $frRow('ZZE-LIVE', 0, 0);
+        $frRow('ZZE-NOID', 0, 0);
+        $frRow('ZZE-PROF', 0, $pidProfile);
+        $frRow('ZZE-LIVEMAP', 1, 0);
+        $frClient = new ExistingListingsClient('id', 'secret', 'token', 'https://sellingpartnerapi-eu.amazon.com');
+        $frSync = new AmazonProductSync($frClient, $fr, 'SELLERTEST');
+        check('other marketplace: pending count', $frSync->countPending(), 3);
+        $frSync->pushToAmazon(100);
+        $f = $frClient->calls;
+        check('other marketplace: ASIN of the main one is enough', isset($f['ZZE-LIVE']) ? [$f['ZZE-LIVE'][1]['requirements'],
+            $f['ZZE-LIVE'][1]['attributes']['merchant_suggested_asin'][0]['value'], ] : null, ['LISTING_OFFER_ONLY', 'B0LIVE0001']);
+        check('other marketplace: no ASIN anywhere, not sent', isset($f['ZZE-NOID']), false);
+        check('other marketplace: profile product with ASIN, offer only', [$f['ZZE-PROF'][1]['requirements'],
+            isset($f['ZZE-PROF'][1]['attributes']['item_name']), ], ['LISTING_OFFER_ONLY', false]);
+        check('other marketplace: live listing patched', $f['ZZE-LIVEMAP'][0], 'PATCH');
+        $db->update('amazonmarketplacepro_product', ['amazon_asin' => ''], "`seller_sku` = 'ZZE-PROF' AND `marketplace_id` = ''");
 
         $paths = function ($call) {
             return array_map(function ($x) {

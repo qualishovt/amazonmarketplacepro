@@ -27,8 +27,8 @@ withStagedSnapshot(function () use ($db, $table, $settings, $main, $client) {
     // A row the scan no longer collects stops being pending.
     $db->execute(
         'INSERT INTO `' . $table . '` (`id_shop`, `marketplace_id`, `seller_sku`, `id_product`, `id_product_attribute`,
-            `ps_exists`, `ps_name`, `ps_price`, `ps_quantity`, `amazon_exists`, `sync_direction`, `date_add`, `date_upd`)
-         VALUES (' . (int) AmzproShop::actingId() . ', \'\', \'ZZ-GONE-TEST\', 999999, 0, 1, \'Gone\', 9.99, 3, 0, \'ps_only\',
+            `ps_exists`, `ps_name`, `ps_price`, `ps_quantity`, `amazon_exists`, `amazon_asin`, `sync_direction`, `date_add`, `date_upd`)
+         VALUES (' . (int) AmzproShop::actingId() . ', \'\', \'ZZ-GONE-TEST\', 999999, 0, 1, \'Gone\', 9.99, 3, 0, "B0GONE0001", \'ps_only\',
             \'2000-01-01 00:00:00\', \'2000-01-01 00:00:00\')'
     );
     $pendingWithGhost = $sync->countPending();
@@ -44,6 +44,8 @@ withStagedSnapshot(function () use ($db, $table, $settings, $main, $client) {
           AND `sync_direction` IN ("ps_only", "conflict") AND `id_product` > 0
         GROUP BY `id_product` ORDER BY n DESC');
     $idProduct = (int) $row['id_product'];
+    // Pending means it can be sent: give the product an ASIN (1.6.31).
+    $db->execute('UPDATE `' . $table . '` SET `amazon_asin` = "B0PEND0001" WHERE `marketplace_id` = "" AND `id_product` = ' . $idProduct);
     $pendingBefore = $sync->countPending();
     AmazonListingSettings::saveProductSetting($idProduct, false, '');
     check('switching a product off removes its rows from pending', $pendingBefore - $sync->countPending(), (int) $row['n']);

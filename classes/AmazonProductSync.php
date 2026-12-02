@@ -208,6 +208,32 @@ class AmazonProductSync
         return ' AND (ov.`sync` IS NULL OR ov.`sync` = 1)';
     }
 
+    /**
+     * Which pending rows can be sent at all. A product not on Amazon, with no
+     * ASIN to offer on and no product type to create it with, cannot be
+     * listed: Amazon would only reject it, on every run (1.6.29). On a
+     * marketplace added under Multi-Account, the ASIN the product has on the
+     * main marketplace counts too: adaptRowsForMarketplace() fills it in
+     * after the query. Needs the joins of listingJoins('p') (1.6.31).
+     */
+    private function sendableWhere()
+    {
+        $hasAsin = 'p.`amazon_asin` <> \'\' OR IFNULL(ov.`asin`, \'\') <> \'\'
+            OR IFNULL(ov.`combination_settings`, \'\') LIKE \'%"asin"%\'';
+        if ($this->marketplaceKey() !== '') {
+            $hasAsin .= ' OR EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . 'amazonmarketplacepro_product` mp
+                WHERE mp.`id_shop` = p.`id_shop` AND mp.`marketplace_id` = \'\'
+                  AND mp.`seller_sku` = p.`seller_sku` AND mp.`amazon_asin` <> \'\')';
+        }
+        $where = ' AND (p.`amazon_exists` = 1 OR p.`is_parent` = 1 OR ' . $hasAsin . '
+            OR IFNULL(cm.`amazon_product_type`, \'\') <> \'\' OR pr.`id_amazonmarketplacepro_profile` IS NOT NULL)';
+        if ((bool) AmzproShop::get('AMZPRO_ONLY_WITH_ASIN', $this->shopId())) {
+            $where .= ' AND (p.`is_parent` = 1 OR ' . $hasAsin . ')';
+        }
+
+        return $where;
+    }
+
     private function listingJoins($p)
     {
         $shopExpr = '`' . bqSQL($p) . '`.`id_shop`';
@@ -278,6 +304,7 @@ class AmazonProductSync
             }
         }
 
+        $main = (string) AmzproShop::get('AMZPRO_MARKETPLACE_ID', $this->shopId());
         foreach ($rows as $i => $r) {
             if ((string) $r['amazon_asin'] === '' && isset($mainAsins[$r['seller_sku']])) {
                 $rows[$i]['amazon_asin'] = $mainAsins[$r['seller_sku']];
@@ -285,6 +312,12 @@ class AmazonProductSync
             $rows[$i]['amazon_browse_node'] = '';
             $rows[$i]['profile_browse_nodes'] = '';
             $rows[$i]['ov_browse_node'] = '';
+            // Raw attributes name the main marketplace they were written for.
+            foreach (['attributes_json', 'profile_raw_attributes_json'] as $field) {
+                if (!empty($r[$field]) && $main !== '') {
+                    $rows[$i][$field] = str_replace($main, $this->marketplaceId, $r[$field]);
+                }
+            }
         }
 
         return $rows;
@@ -2101,15 +2134,13 @@ class AmazonProductSync
     public function countPending()
     {
         $this->ensureTables();
-        $onlyWithAsin = (bool) AmzproShop::get('AMZPRO_ONLY_WITH_ASIN', $this->shopId());
 
         return (int) Db::getInstance()->getValue(
             'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'amazonmarketplacepro_product` p'
-            . $this->syncSwitchJoin('p') . '
+            . $this->listingJoins('p') . '
              WHERE p.`id_shop` = ' . (int) $this->shopId() . $this->marketplaceWhere('p') . '
                AND p.`ps_exists` = 1 AND p.`sync_direction` IN (\'ps_only\', \'conflict\')'
-            . $this->syncSwitchWhere()
-            . ($onlyWithAsin ? ' AND (p.`amazon_asin` <> \'\' OR p.`is_parent` = 1)' : '')
+            . $this->syncSwitchWhere() . $this->sendableWhere()
         );
     }
 
@@ -2152,6 +2183,7 @@ class AmazonProductSync
                     ov.`browse_node` AS ov_browse_node, ov.`brand` AS ov_brand,
                     ov.`amazon_title` AS ov_title, ov.`amazon_description` AS ov_description,
                     ov.`manufacturer` AS ov_manufacturer,
+                    ov.`amazon_size` AS ov_size, ov.`model_name` AS ov_model_name,
                     ov.`bullet_points` AS ov_bullet_points,
                     ov.`condition_type` AS ov_condition_type,
                     ov.`condition_note` AS ov_condition_note,
@@ -2161,13 +2193,7 @@ class AmazonProductSync
              . $this->listingJoins('p') . '
              WHERE p.`id_shop` = ' . (int) $this->shopId() . $this->marketplaceWhere('p') . '
                AND p.`ps_exists` = 1 AND p.`sync_direction` IN (\'ps_only\', \'conflict\')'
-             . $this->syncSwitchWhere()
-             . ($onlyWithAsin ? ' AND (p.`amazon_asin` <> \'\' OR p.`is_parent` = 1)' : '')
-             // A product not on Amazon, with no ASIN to offer on and no
-             // product type to create it with, cannot be listed: Amazon
-             // would only reject it, on every run (1.6.29).
-             . ' AND (p.`amazon_exists` = 1 OR p.`amazon_asin` <> \'\' OR p.`is_parent` = 1
-                  OR IFNULL(cm.`amazon_product_type`, \'\') <> \'\' OR pr.`id_amazonmarketplacepro_profile` IS NOT NULL)
+             . $this->syncSwitchWhere() . $this->sendableWhere() . '
              ORDER BY p.`is_parent` DESC, p.`seller_sku` ASC
              LIMIT ' . $limit
         );
@@ -2294,13 +2320,8 @@ class AmazonProductSync
         // with a product type, overwrite the Amazon page with the shop's
         // texts. Full data goes to an existing listing only with a product
         // type and "Existing Amazon listings: full data" (1.6.29).
-        if (!empty($r['amazon_exists']) && empty($r['is_parent'])) {
-            $prepared = $this->applyProfile($r);
-            $full = !empty($prepared['amazon_product_type'])
-                && (string) AmzproShop::get('AMZPRO_EXISTING_LISTINGS', $this->shopId()) === 'full';
-            if (!$full) {
-                return $this->patchExistingOffer($r);
-            }
+        if ($this->updatesOfferOnly($r)) {
+            return $this->patchExistingOffer($r);
         }
 
         $body = $this->buildListingRequestBody($r);
@@ -2338,26 +2359,15 @@ class AmazonProductSync
     private function patchExistingOffer($r)
     {
         $sku = $r['seller_sku'];
-        $patches = [];
-        if (!isset($r['ov_sync_price']) || (int) $r['ov_sync_price']) {
-            $body = $this->buildPatchBody($r, 'price');
-            $patches[] = $body['patches'][0];
+        $body = $this->existingOfferBody($r);
+        if ($body === null) {
+            return ['sku' => $sku, 'status' => 'SKIPPED', 'issues' => $this->bothSwitchedOff()];
         }
-        if (empty($r['ov_is_fba']) && (!isset($r['ov_sync_quantity']) || (int) $r['ov_sync_quantity'])) {
-            $body = $this->buildPatchBody($r, 'quantity');
-            $patches[] = $body['patches'][0];
-        }
-        if (!$patches) {
-            return ['sku' => $sku, 'status' => 'SKIPPED',
-                'issues' => AmazonI18n::get()->l('Price and quantity sync are both switched off for this product.', 'amazonproductsync'), ];
-        }
-        $type = !empty($r['listing_product_type']) ? $r['listing_product_type']
-            : (!empty($r['amazon_product_type']) ? $r['amazon_product_type'] : 'PRODUCT');
         $resp = $this->client->request(
             'PATCH',
             '/listings/2021-08-01/items/' . rawurlencode($this->sellerId) . '/' . rawurlencode($sku),
             ['marketplaceIds' => $this->marketplaceId],
-            ['productType' => $type, 'patches' => $patches]
+            $body
         );
         if ($resp === false) {
             return ['sku' => $sku, 'status' => 'ERROR', 'issues' => (string) $this->client->getLastError()];
@@ -2368,6 +2378,56 @@ class AmazonProductSync
             ? json_encode($resp['body']['issues']) : '';
 
         return ['sku' => $sku, 'status' => $status, 'issues' => $issues];
+    }
+
+    /**
+     * Whether a row is a live listing that gets its price and stock only.
+     * On a marketplace added under Multi-Account that is always so: its page
+     * is in another language than the shop's texts.
+     */
+    private function updatesOfferOnly($r)
+    {
+        if (empty($r['amazon_exists']) || !empty($r['is_parent'])) {
+            return false;
+        }
+        if ($this->marketplaceKey() !== '') {
+            return true;
+        }
+        $prepared = $this->applyProfile($r);
+
+        return empty($prepared['amazon_product_type'])
+            || (string) AmzproShop::get('AMZPRO_EXISTING_LISTINGS', $this->shopId()) !== 'full';
+    }
+
+    private function bothSwitchedOff()
+    {
+        return AmazonI18n::get()->l('Price and quantity sync are both switched off for this product.', 'amazonproductsync');
+    }
+
+    /**
+     * Product type and patches updating a live listing's price and stock,
+     * for the direct call and the feed alike.
+     *
+     * @return array|null null when both are switched off for the product
+     */
+    private function existingOfferBody($r)
+    {
+        $patches = [];
+        if (!isset($r['ov_sync_price']) || (int) $r['ov_sync_price']) {
+            $body = $this->buildPatchBody($r, 'price');
+            $patches[] = $body['patches'][0];
+        }
+        if (empty($r['ov_is_fba']) && (!isset($r['ov_sync_quantity']) || (int) $r['ov_sync_quantity'])) {
+            $body = $this->buildPatchBody($r, 'quantity');
+            $patches[] = $body['patches'][0];
+        }
+        if (!$patches) {
+            return null;
+        }
+        $type = !empty($r['listing_product_type']) ? $r['listing_product_type']
+            : (!empty($r['amazon_product_type']) ? $r['amazon_product_type'] : 'PRODUCT');
+
+        return ['productType' => $type, 'patches' => $patches];
     }
 
     /**
@@ -2518,7 +2578,6 @@ class AmazonProductSync
         if ($exportLimit > 0 && $exportLimit < (int) $limit) {
             $limit = $exportLimit;
         }
-        $onlyWithAsin = (bool) AmzproShop::get('AMZPRO_ONLY_WITH_ASIN', $idShop);
         $syncMode = (string) AmzproShop::get('AMZPRO_SYNC_MODE', $idShop);
 
         $rows = Db::getInstance()->executeS(
@@ -2528,6 +2587,7 @@ class AmazonProductSync
                     p.`parent_sku`, p.`is_parent`, p.`variation_theme`, p.`variation_attributes`,
                     p.`ps_condition`, p.`ps_available_date`, p.`ps_list_price`,
                     p.`sale_price`, p.`sale_from`, p.`sale_to`,
+                    p.`amazon_exists`, p.`amazon_product_type` AS listing_product_type,
                     cm.`amazon_product_type`, cm.`amazon_browse_node`, cm.`attributes_json`,
                     pr.`id_amazonmarketplacepro_profile` AS profile_id,
                     pr.`product_type` AS profile_product_type,
@@ -2544,6 +2604,7 @@ class AmazonProductSync
                     ov.`browse_node` AS ov_browse_node, ov.`brand` AS ov_brand,
                     ov.`amazon_title` AS ov_title, ov.`amazon_description` AS ov_description,
                     ov.`manufacturer` AS ov_manufacturer,
+                    ov.`amazon_size` AS ov_size, ov.`model_name` AS ov_model_name,
                     ov.`bullet_points` AS ov_bullet_points,
                     ov.`condition_type` AS ov_condition_type,
                     ov.`condition_note` AS ov_condition_note,
@@ -2553,8 +2614,7 @@ class AmazonProductSync
              . $this->listingJoins('p') . '
              WHERE p.`id_shop` = ' . $idShop . $this->marketplaceWhere('p') . '
                AND p.`ps_exists` = 1 AND p.`sync_direction` IN (\'ps_only\', \'conflict\')'
-             . $this->syncSwitchWhere()
-             . ($onlyWithAsin ? ' AND (p.`amazon_asin` <> \'\' OR p.`is_parent` = 1)' : '') . '
+             . $this->syncSwitchWhere() . $this->sendableWhere() . '
              ORDER BY p.`is_parent` DESC, p.`seller_sku` ASC
              LIMIT ' . (int) $limit
         );
@@ -2600,6 +2660,21 @@ class AmazonProductSync
                     'operationType' => 'DELETE',
                     'productType' => 'PRODUCT',
                 ];
+                $idProducts[] = (int) $r['id_product'];
+                continue;
+            }
+
+            // A live listing: price and stock only, as in pushOne().
+            if ($this->updatesOfferOnly($r)) {
+                $body = $this->existingOfferBody($r);
+                if ($body === null) {
+                    $skipped[] = ['sku' => $sku, 'reason' => $this->bothSwitchedOff()];
+                    continue;
+                }
+                $messages[] = array_merge(
+                    ['messageId' => $messageId++, 'sku' => $sku, 'operationType' => 'PATCH'],
+                    $body
+                );
                 $idProducts[] = (int) $r['id_product'];
                 continue;
             }
@@ -2723,6 +2798,13 @@ class AmazonProductSync
         $isParent = !empty($r['is_parent']);
         $parentSku = isset($r['parent_sku']) ? trim((string) $r['parent_sku']) : '';
         $variationTheme = isset($r['variation_theme']) ? trim((string) $r['variation_theme']) : '';
+
+        // Another marketplace and an ASIN: the page exists there already, in
+        // its own language. Only the offer is added; the shop's texts would
+        // be in the wrong language (1.6.31).
+        if (!$isParent && $this->marketplaceKey() !== '' && !empty($r['amazon_asin'])) {
+            return $this->buildOfferOnlyBody($r);
+        }
 
         // Build the listing body
         if ($isParent) {
@@ -3044,6 +3126,18 @@ class AmazonProductSync
         // Merge the category's attribute template (product-type specific
         // required fields, GPSR/compliance data, etc.)
         $attributes = $this->applyAttributeTemplate($attributes, $r);
+
+        // The product's own size and model name, ahead of the profile's: they
+        // differ between products that share everything else (1.6.31). A
+        // combination's size is its own.
+        foreach (['ov_size' => 'size', 'ov_model_name' => 'model_name'] as $field => $attrName) {
+            if (isset($r[$field]) && trim((string) $r[$field]) !== '' && empty($r['id_product_attribute'])) {
+                $attributes[$attrName] = [[
+                    'value' => trim((string) $r[$field]),
+                    'marketplace_id' => $this->marketplaceId,
+                ]];
+            }
+        }
 
         // Shipping template: the profile's own template wins, then the
         // price/weight ranges, then the single configured template.

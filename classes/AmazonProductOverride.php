@@ -43,6 +43,7 @@ class AmazonProductOverride
 
     private static $strCols = ['gpsr_contact', 'asin', 'override_sku', 'transparency_code',
         'shipping_template', 'browse_node', 'brand', 'bullet_points', 'amazon_title', 'amazon_description', 'manufacturer',
+        'amazon_size', 'model_name',
         'condition_type', 'condition_note', 'price_markup', 'skip_combinations', 'combination_settings'];
 
     /**
@@ -109,6 +110,9 @@ class AmazonProductOverride
             // one bound to its default category; 0 = the category's.
             'id_profile' => 'INT(11) NOT NULL DEFAULT 0',
             'manufacturer' => 'VARCHAR(128) NOT NULL DEFAULT \'\'',
+            // 1.6.31: size and model name, ahead of the profile's.
+            'amazon_size' => 'VARCHAR(128) NOT NULL DEFAULT \'\'',
+            'model_name' => 'VARCHAR(255) NOT NULL DEFAULT \'\'',
             'condition_type' => 'VARCHAR(64) NOT NULL DEFAULT \'\'',
             'condition_note' => 'TEXT NULL',
             // "10%" or "2.50": this product's own markup, ahead of the
@@ -159,6 +163,7 @@ class AmazonProductOverride
             'gift_option' => 0, 'transparency_code' => '', 'shipping_template' => '',
             'browse_node' => '', 'brand' => '', 'bullet_points' => '',
             'amazon_title' => '', 'amazon_description' => '', 'manufacturer' => '', 'id_profile' => 0,
+            'amazon_size' => '', 'model_name' => '',
             'condition_type' => '', 'condition_note' => '', 'price_markup' => '', 'gtin_exempt' => 0,
             'skip_combinations' => '', 'separate_combinations' => 0, 'combination_settings' => '',
             'stock_buffer' => -1,

@@ -117,7 +117,7 @@ class AmazonMarketplacePro extends Module
     {
         $this->name = 'amazonmarketplacepro';
         $this->tab = 'market_place';
-        $this->version = '1.6.30';
+        $this->version = '1.6.31';
         $this->author = 'IntelliPresta';
         $this->need_instance = 1;
         $this->module_key = '90cd26f4540f01bccf36d740e046dea1';
@@ -4022,6 +4022,8 @@ class AmazonMarketplacePro extends Module
             'manufacturer' => trim((string) Tools::getValue('amzpro_manufacturer', '')),
             'amazon_title' => trim((string) Tools::getValue('amzpro_amazon_title', '')),
             'id_profile' => (int) Tools::getValue('amzpro_id_profile', 0),
+            'amazon_size' => trim((string) Tools::getValue('amzpro_amazon_size', '')),
+            'model_name' => trim((string) Tools::getValue('amzpro_model_name', '')),
             'amazon_description' => trim((string) Tools::getValue('amzpro_amazon_description', '')),
             'condition_type' => trim((string) Tools::getValue('amzpro_condition_type', '')),
             'condition_note' => trim((string) Tools::getValue('amzpro_condition_note', '')),

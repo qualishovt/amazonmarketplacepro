@@ -996,6 +996,10 @@ $_MODULE['<{amazonmarketplacepro}prestashop>product_tab_e95fc00a95e7587cb3786b73
 $_MODULE['<{amazonmarketplacepro}prestashop>product_tab_99c30a6f2de028666da4cad480e4a779'] = 'Profilo Amazon';
 $_MODULE['<{amazonmarketplacepro}prestashop>product_tab_eeb49920600be8cc03e3a9ab60e05b80'] = '-- Il profilo della sua categoria --';
 $_MODULE['<{amazonmarketplacepro}prestashop>product_tab_915bc2c06c03c7412d8ec19e2df0f9ab'] = 'Il tipo di prodotto e gli attributi con cui questo prodotto viene creato su Amazon. Necessario per un prodotto non ancora su Amazon.';
+$_MODULE['<{amazonmarketplacepro}prestashop>product_tab_f63d028554a0a9aa3be0e68f9afb43f0'] = 'Dimensione su Amazon';
+$_MODULE['<{amazonmarketplacepro}prestashop>product_tab_d9f95cae7d88ba8fd1932a7be1c6149f'] = 'Vuoto = la dimensione del profilo Amazon.';
+$_MODULE['<{amazonmarketplacepro}prestashop>product_tab_37a3cd6cc93cee13a7d69c5ba9015b39'] = 'Nome del modello su Amazon';
+$_MODULE['<{amazonmarketplacepro}prestashop>product_tab_0fe008ce7eb038f658172074cfd7e049'] = 'Vuoto = il nome del modello del profilo Amazon.';
 $_MODULE['<{amazonmarketplacepro}prestashop>product_tab_7b026657b14c5b3546880e6fa663da24'] = 'Marca sostitutiva';
 $_MODULE['<{amazonmarketplacepro}prestashop>product_tab_533fe51d575df8e51b2fa88789f4e658'] = 'Vuoto = il produttore del prodotto.';
 $_MODULE['<{amazonmarketplacepro}prestashop>product_tab_23b5901adc5347337e02e80e7af33a91'] = 'Produttore su Amazon';

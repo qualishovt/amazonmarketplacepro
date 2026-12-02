@@ -314,6 +314,22 @@
     </div>
 
     <div class="form-group">
+        <label class="control-label col-lg-3">{l s='Size on Amazon' mod='amazonmarketplacepro'}</label>
+        <div class="col-lg-4">
+            <input type="text" name="amzpro_amazon_size" value="{if isset($amzpro.amazon_size)}{$amzpro.amazon_size|escape:'htmlall':'UTF-8'}{/if}" class="form-control" maxlength="128" />
+            <p class="help-block">{l s='Empty = the size in the Amazon profile.' mod='amazonmarketplacepro'}</p>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label class="control-label col-lg-3">{l s='Model name on Amazon' mod='amazonmarketplacepro'}</label>
+        <div class="col-lg-6">
+            <input type="text" name="amzpro_model_name" value="{if isset($amzpro.model_name)}{$amzpro.model_name|escape:'htmlall':'UTF-8'}{/if}" class="form-control" maxlength="200" />
+            <p class="help-block">{l s='Empty = the model name in the Amazon profile.' mod='amazonmarketplacepro'}</p>
+        </div>
+    </div>
+
+    <div class="form-group">
         <label class="control-label col-lg-3">{l s='Browse node' mod='amazonmarketplacepro'}</label>
         <div class="col-lg-4">
             <input type="text" name="amzpro_browse_node" value="{$amzpro.browse_node|escape:'htmlall':'UTF-8'}" class="form-control" />
