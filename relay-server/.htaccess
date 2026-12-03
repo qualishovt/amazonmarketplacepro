@@ -113,3 +113,6 @@ Options -Indexes
     RewriteCond %{HTTP_HOST} ^(www\.)?intellipresta\.com$ [NC]
     RewriteRule .* https://intellipresta.com%{REQUEST_URI} [R=301,L]
 </IfModule>
+
+# Where schedule-store.php keeps the registry (outside the web root). Not a secret.
+SetEnv IPRESTA_SCHEDULE_DIR /home/inteylip/ipresta-schedule

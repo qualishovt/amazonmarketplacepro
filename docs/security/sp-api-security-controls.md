@@ -50,18 +50,20 @@ tells us only how many tasks it ran.
 **In-scope systems** are therefore: the relay, and the developer endpoints and
 accounts that administer it. Nothing else.
 
-**What has been retrieved so far** (corrected 3 December 2026). Until
-November 2026 no Amazon Information had been retrieved by anyone using the
-module: our own seller account was never active and every call returned 403.
-That is still true of our own account. On 12 November 2026 the first merchant
-connected, and their shop imports real Amazon orders into their own database.
-No order is imported into any system IntelliPresta operates.
+**What has been retrieved so far** (corrected 3 December 2026 from the relay
+logs). An earlier version of this document said that no Amazon Information had
+ever been retrieved. That is still true of our own seller account, which was
+never active. It stopped being true of the module on 21 September 2026, when
+the first merchant connected. Four shops had connected by 3 December (21
+September, 12 October, 4 and 12 November). Each shop's data goes directly
+between that shop and Amazon and is kept in that shop's own database. No order
+is imported into any system IntelliPresta operates.
 
 **Support is the exception to "we never see it".** When a merchant asks for
 help and gives us an account in their back office, the operator can see
 whatever that account can see, Amazon orders included. What applies to that
-access is in `data-handling.md`, "Support access". It has been used for one
-merchant so far.
+access is in `data-handling.md`, "Support access". The case so far is recorded
+there.
 
 ---
 
@@ -429,8 +431,8 @@ is a small enough surface that a fix can be live within the hour.
 | Item | Status |
 |---|---|
 | Scans missed in October and November 2026 | The 30-day scan was not run between 2 September and 3 December 2026. Resumed 3 December, 0 failures. Recorded in `schedule.md` |
-| Log reviews missed since the first merchant | Due fortnightly from 12 November 2026, not done. Archiving ran on its own schedule; the review of the whole window is outstanding |
-| Relay and site answered plain HTTP | Found 3 December 2026 (finding 12). Redirect written and tested; closed only once it is deployed and re-checked |
+| Log reviews missed since the first merchant | Due fortnightly from 21 September 2026, not done until 3 December, when the whole window was reviewed from the archive. Nothing to act on. Next due 17 December |
+| Relay and site answered plain HTTP | Found, fixed and confirmed in production on 3 December 2026 (finding 12) |
 | AI assistant used for support work | See `data-handling.md`, "Support access" |
 | SSH password authentication | Server-wide on this hosting tier; provider confirmed 1 Sep 2026 it cannot be disabled per account. Compensating controls in §2 |
 | Plain FTP | As above — same confirmation, same compensating controls |
