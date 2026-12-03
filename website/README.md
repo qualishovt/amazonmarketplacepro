@@ -50,6 +50,11 @@ each module has its own page underneath it.
 | `marketplaces/ebay.html` | `public_html/marketplaces/ebay.html` | `https://intellipresta.com/marketplaces/ebay.html` — **eBay app page** |
 | `marketplaces/privacy.html` | `public_html/marketplaces/privacy.html` | `https://intellipresta.com/marketplaces/privacy.html` — one policy covering both modules |
 
+Each page has a `.css` file of the same name beside it, uploaded with it. The
+content security policy in `.htaccess` does not allow inline styles: a `<style>`
+block or a `style=` attribute is ignored by the browser. After changing a
+`.css` file, raise the `?v=` in its page so visitors get the new one.
+
 ### Which URL goes where
 
 | Register with | URL |

@@ -10,6 +10,10 @@
 # finding; the allowances below are exactly Crisp's documented origins and
 # nothing wider.
 #
+# Inline styles are not allowed (finding 11, 3 December 2026): every page has
+# its own .css file. The widget is not on the site at the moment; if it is
+# enabled, test it against this policy before loosening anything.
+#
 # See docs/security/vulnerability-management.md in the module repository.
 
 <IfModule mod_headers.c>
@@ -18,7 +22,7 @@
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
     Header always set Strict-Transport-Security "max-age=63072000; includeSubDomains"
 
-    Header always set Content-Security-Policy "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self' https://client.crisp.chat; style-src 'self' 'unsafe-inline' https://client.crisp.chat; font-src 'self' https://client.crisp.chat; img-src 'self' data: https://client.crisp.chat https://image.crisp.chat; connect-src 'self' https://client.crisp.chat wss://client.relay.crisp.chat; media-src https://client.crisp.chat; frame-src https://client.crisp.chat"
+    Header always set Content-Security-Policy "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self' https://client.crisp.chat; style-src 'self' https://client.crisp.chat; font-src 'self' https://client.crisp.chat; img-src 'self' data: https://client.crisp.chat https://image.crisp.chat; connect-src 'self' https://client.crisp.chat wss://client.relay.crisp.chat; media-src https://client.crisp.chat; frame-src https://client.crisp.chat"
 
     Header always set Permissions-Policy "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), interest-cohort=()"
 

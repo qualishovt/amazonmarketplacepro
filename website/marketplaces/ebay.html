@@ -5,54 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>eBay Marketplace Pro — sell on eBay from PrestaShop | IntelliPresta</title>
 <meta name="description" content="eBay Marketplace Pro is a PrestaShop module that connects your store to eBay: publish listings, synchronise prices and stock, import orders, and automate your marketplace business. Your data stays in your own shop.">
-<style>
-    :root { --brand: #25b2a8; --brand-dark: #1d5c56; --ink: #2d3338; --muted: #667077; }
-    * { box-sizing: border-box; }
-    body { font-family: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif; margin: 0; color: var(--ink);
-           line-height: 1.65; }
-    a { color: var(--brand-dark); }
-    .wrap { max-width: 960px; margin: 0 auto; padding: 0 24px; }
-
-    header { border-bottom: 1px solid #e3e7e9; }
-    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 18px 0; flex-wrap: wrap; gap: 12px; }
-    .wordmark { display: flex; align-items: center; font-size: 22px; font-weight: 700; color: var(--brand-dark); text-decoration: none; }
-    .wordmark img { height: 44px; width: 44px; margin-right: 10px; }
-    .wordmark span { color: var(--brand); }
-    nav a { margin-left: 22px; text-decoration: none; color: var(--muted); font-size: 15px; }
-    nav a:hover { color: var(--brand-dark); }
-
-    .hero { padding: 56px 0 48px; }
-    .hero h1 { font-size: 34px; line-height: 1.25; margin: 0 0 14px; max-width: 720px; }
-    .hero p.lead { font-size: 19px; color: var(--muted); max-width: 680px; margin: 0 0 24px; }
-    .badge { display: inline-block; background: #eaf7f6; color: var(--brand-dark); border-radius: 20px;
-             padding: 4px 14px; font-size: 13px; font-weight: 600; margin-bottom: 18px; }
-
-    section { padding: 40px 0; border-top: 1px solid #eef1f2; }
-    h2 { font-size: 25px; margin: 0 0 8px; color: var(--brand-dark); }
-    .section-intro { color: var(--muted); max-width: 700px; margin: 0 0 26px; }
-
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 22px; }
-    .card { border: 1px solid #e3e7e9; border-radius: 8px; padding: 20px 22px; }
-    .card h3 { margin: 0 0 8px; font-size: 17px; }
-    .card p { margin: 0; font-size: 15px; color: var(--muted); }
-
-    ol.steps { counter-reset: step; list-style: none; padding: 0; max-width: 700px; }
-    ol.steps li { counter-increment: step; padding: 10px 0 10px 52px; position: relative; }
-    ol.steps li::before { content: counter(step); position: absolute; left: 0; top: 8px; width: 34px; height: 34px;
-        background: var(--brand); color: #fff; border-radius: 50%; display: flex; align-items: center;
-        justify-content: center; font-weight: 700; }
-
-    table.pricing { border-collapse: collapse; width: 100%; max-width: 720px; }
-    table.pricing th, table.pricing td { border: 1px solid #e3e7e9; padding: 12px 16px; text-align: left; font-size: 15px; }
-    table.pricing th { background: #f7fafa; }
-    .price { font-size: 18px; font-weight: 700; color: var(--brand-dark); white-space: nowrap; }
-
-    dl.faq dt { font-weight: 600; margin-top: 18px; }
-    dl.faq dd { margin: 6px 0 0; color: var(--muted); max-width: 720px; }
-
-    footer { border-top: 1px solid #e3e7e9; margin-top: 40px; padding: 28px 0 40px; font-size: 14px; color: var(--muted); }
-    footer a { margin-right: 18px; }
-</style>
+<link rel="stylesheet" href="ebay.css?v=20261203">
 </head>
 <body>
 
@@ -181,7 +134,7 @@
             <li><strong>Let the scheduled tasks run.</strong> Orders arrive in PrestaShop, stock and
                 prices stay current, and fees collect themselves.</li>
         </ol>
-        <p class="section-intro" style="margin-top: 18px;">
+        <p class="section-intro u-mt18">
             <strong>Where your data lives:</strong> in your own shop's database, on hosting you
             control. Our connection service only completes the secure authorisation handshake —
             it stores no product, order or buyer data. Details in our
@@ -200,8 +153,8 @@
         <!-- TODO: two figures still to set, both marked "on request" below.
              (a) the one-time licence price, and (b) the annual Business care fee from year two.
              Same shape as the Amazon page, which is set to:
-             <td class="price">&euro; 209.99 <span style="font-weight:400; color: #888;">one-time</span></td>
-             <td class="price">&euro; 60 <span style="font-weight:400; color: #888;">per year</span></td> -->
+             <td class="price">&euro; 209.99 <span class="u-note">one-time</span></td>
+             <td class="price">&euro; 60 <span class="u-note">per year</span></td> -->
         <table class="pricing">
             <tr>
                 <th>Licence</th>
@@ -216,7 +169,7 @@
             </tr>
             <tr>
                 <td><strong>Business care</strong><br>
-                    <span style="font-weight:400; color: #888;">from year two, optional</span></td>
+                    <span class="u-note">from year two, optional</span></td>
                 <td>Module updates and e-mail support. Included for the first 12 months; after that
                     it is your choice. The licence never expires and the module keeps running
                     either way — without Business care you simply stop receiving updates and
@@ -224,7 +177,7 @@
                 <td class="price"><a href="mailto:support@intellipresta.com">On request</a></td>
             </tr>
         </table>
-        <p class="section-intro" style="margin-top: 16px;">
+        <p class="section-intro u-mt16">
             eBay changes its APIs and category requirements regularly — aspects become mandatory,
             policies are retired. Business care is how the module keeps pace with those changes,
             which is worth weighing when the first year is up.
@@ -296,12 +249,12 @@
         <a href="marketplace-pro.html">IntelliPresta Marketplace Pro</a>
         <a href="privacy.html">Privacy policy</a>
         <a href="mailto:support@intellipresta.com">Contact</a>
-        <div style="margin-top: 10px;">
+        <div class="u-mt10">
             IntelliPresta is the trading name of Tehran Alishov, a registered individual
             entrepreneur in Azerbaijan — Musakucha AZ4431, Masalli, Azerbaijan ·
             <a href="tel:+994504272588">+994 50 427 25 88</a>
         </div>
-        <div style="margin-top: 10px;">
+        <div class="u-mt10">
             © IntelliPresta. eBay Marketplace Pro is developed and maintained by IntelliPresta and
             is not endorsed by or affiliated with eBay or PrestaShop. eBay is a trademark of
             eBay Inc. PrestaShop is a trademark of PrestaShop SA.
