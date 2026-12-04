@@ -316,7 +316,7 @@
   <figcaption>Catalog &gt; Markup &amp; Rules.</figcaption>
 </figure>
 <p>Markups are fixed values ("5.99") or percentages ("10%") applied to the exported price. Rules cascade per product: category, then manufacturer, then supplier; the first source with a value wins, and the defaults apply when none matches. The same cascade sets the handling delay and the GPSR contact.</p>
-<p>The <b>Category Rules</b>, <b>Manufacturer Rules</b> and <b>Supplier Rules</b> tables hold, per entity, the price markup, shipping delay, GPSR e-mail or link, and a Sync yes/no switch. The manufacturer table also holds the country of origin. Saving queues the affected products so the next delta sync resends them.</p>
+<p>The <b>Category Rules</b>, <b>Manufacturer Rules</b> and <b>Supplier Rules</b> tables hold, per entity, the price markup, shipping delay, GPSR e-mail, and a Sync yes/no switch. The manufacturer table also holds the country of origin. Saving queues the affected products so the next delta sync resends them.</p>
 
 <h2>5.6 Product Rules, Queue, Orphans</h2>
 <p><b>Product Rules</b> switch individual products out of the Amazon sync or give a product its own GPSR contact, which overrides the manufacturer and supplier contacts. The same and more is available on each product's Amazon tab (section 6).</p>
@@ -337,7 +337,8 @@
   <tr><td class="k">Handling time, Shipping template, Browse node, Brand override</td><td>Per-product versions of the profile and global values.</td></tr>
   <tr><td class="k">Condition, Condition note</td><td>Overrides the global default, with Amazon's full condition set.</td></tr>
   <tr><td class="k">Key product features</td><td>One bullet point per line, up to five of 500 characters. Empty generates them from the short description.</td></tr>
-  <tr><td class="k">GPSR contact</td><td>E-mail or URL of the responsible person; overrides the manufacturer and supplier contact.</td></tr>
+  <tr><td class="k">GPSR contact</td><td>The manufacturer's e-mail address, exactly as registered in Seller Central; overrides the manufacturer and supplier contact.</td></tr>
+  <tr><td class="k">GPSR safety attestation</td><td>Your statement to Amazon that the product needs no warnings or safety information. Sent when the product is created.</td></tr>
   <tr><td class="k">Gift options, Transparency code</td><td>Offer gift wrap and message; the product's Transparency code if enrolled.</td></tr>
   <tr><td class="k">Propagate these settings to</td><td>Apply the same values, on save, to all products in the same default category, of the same manufacturer, of the same supplier, or to every active product. Identity fields (SKU, ASIN, price, transparency code) are never propagated.</td></tr>
 </table>
@@ -400,6 +401,7 @@
 <p>Enter a PrestaShop order ID and press <span class="btn">Create MCF Order</span> to have Amazon ship a PrestaShop order from your FBA inventory.</p>
 <h3>Multi-Account</h3>
 <p>Add further Amazon marketplaces, each with its own or the primary seller ID, and choose per marketplace whether orders, products and stock sync. The <i>Import orders, all marketplaces</i> and <i>Product sync, all marketplaces</i> tasks cover them. The primary marketplace from Settings is always active.</p>
+<p>For each added marketplace you choose the shipping template of new offers (<b>Load shipping templates from Amazon</b> lists those you set up in Seller Central) and whether new offers are added for every product or only for chosen ones. On the product page, the table <b>Other Amazon marketplaces</b> sets per marketplace whether the product is offered, its price and its shipping template. An empty price means the price of the main marketplace. The scheduled task <b>Product sync, all marketplaces</b> keeps the offers up to date.</p>
 
 <!-- ───────────────────────── 9 MONEY ───────────────────────── -->
 <h1>9. Money</h1>

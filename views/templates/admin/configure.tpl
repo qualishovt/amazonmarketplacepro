@@ -2193,7 +2193,7 @@
                         <option value="manufacturer"{if $mkpro_gpsr_priority != 'supplier'} selected="selected"{/if}>{l s='Manufacturers' mod='amazonmarketplacepro'}</option>
                         <option value="supplier"{if $mkpro_gpsr_priority == 'supplier'} selected="selected"{/if}>{l s='Suppliers' mod='amazonmarketplacepro'}</option>
                     </select>
-                    <p class="help-block">{l s='GPSR responsible-person contact (e-mail or URL) sent with full listings. A per-product contact (Product Rules tab) always wins; below that, this priority decides between manufacturer and supplier contacts. The contact must already be registered in Seller Central > Account Health > Product Policy Compliance.' mod='amazonmarketplacepro'}</p>
+                    <p class="help-block">{l s='E-mail address of the manufacturer, sent with new listings (GPSR). A per-product address (Product Rules tab) always wins; below that, this priority decides between manufacturer and supplier. It must be exactly the address registered in Seller Central > Account Health > Product Policy Compliance.' mod='amazonmarketplacepro'}</p>
                 </div>
             </div>
             <div class="panel-footer">
@@ -2220,7 +2220,7 @@
                     <th>{l s='Name' mod='amazonmarketplacepro'}</th>
                     <th>{l s='Price markup' mod='amazonmarketplacepro'}</th>
                     <th>{l s='Shipping delay (days)' mod='amazonmarketplacepro'}</th>
-                    <th>{l s='GPSR e-mail or link' mod='amazonmarketplacepro'}</th>
+                    <th>{l s='GPSR e-mail' mod='amazonmarketplacepro'}</th>
                     {if $etype == 'manufacturer'}<th>{l s='Country of origin' mod='amazonmarketplacepro'}</th>{/if}
                     <th>{l s='Sync' mod='amazonmarketplacepro'}</th>
                 </tr></thead>
@@ -2271,7 +2271,7 @@
                     <th>{l s='Reference' mod='amazonmarketplacepro'}</th>
                     <th>{l s='Name' mod='amazonmarketplacepro'}</th>
                     <th>{l s='Sync' mod='amazonmarketplacepro'}</th>
-                    <th>{l s='GPSR e-mail or link' mod='amazonmarketplacepro'}</th>
+                    <th>{l s='GPSR e-mail' mod='amazonmarketplacepro'}</th>
                     <th>{l s='Price markup' mod='amazonmarketplacepro'}</th>
                 </tr></thead>
                 <tbody>
@@ -2749,7 +2749,7 @@
     <div class="panel">
         <div class="panel-heading"><i class="icon-list"></i> {l s='Active Marketplaces' mod='amazonmarketplacepro'}</div>
         <table class="table" id="mp-table">
-            <thead><tr>{if $mkpro_all_shops}<th>{l s='Shop' mod='amazonmarketplacepro'}</th>{/if}<th>{l s='Marketplace' mod='amazonmarketplacepro'}</th><th>{l s='Seller ID' mod='amazonmarketplacepro'}</th><th>{l s='Orders' mod='amazonmarketplacepro'}</th><th>{l s='Products' mod='amazonmarketplacepro'}</th><th>{l s='Stock' mod='amazonmarketplacepro'}</th><th>{l s='Active' mod='amazonmarketplacepro'}</th><th></th></tr></thead>
+            <thead><tr>{if $mkpro_all_shops}<th>{l s='Shop' mod='amazonmarketplacepro'}</th>{/if}<th>{l s='Marketplace' mod='amazonmarketplacepro'}</th><th>{l s='Seller ID' mod='amazonmarketplacepro'}</th><th>{l s='Orders' mod='amazonmarketplacepro'}</th><th>{l s='Products' mod='amazonmarketplacepro'}</th><th>{l s='Stock' mod='amazonmarketplacepro'}</th><th>{l s='New offers only for chosen products' mod='amazonmarketplacepro'}</th><th>{l s='Shipping template' mod='amazonmarketplacepro'}</th><th>{l s='Active' mod='amazonmarketplacepro'}</th><th></th></tr></thead>
             <tbody>
             {if $marketplace_configs}
                 {foreach from=$marketplace_configs item=mp}
@@ -2760,17 +2760,21 @@
                     <td><button type="button" class="label mp-toggle {if $mp.sync_orders}label-success{else}label-default{/if}" data-id="{$mp.marketplace_id|escape:'htmlall':'UTF-8'}" data-field="sync_orders" data-value="{if $mp.sync_orders}1{else}0{/if}" data-off="label-default" title="{l s='Click to switch' mod='amazonmarketplacepro'}">{if $mp.sync_orders}{l s='Yes' mod='amazonmarketplacepro'}{else}{l s='No' mod='amazonmarketplacepro'}{/if}</button></td>
                     <td><button type="button" class="label mp-toggle {if $mp.sync_products}label-success{else}label-default{/if}" data-id="{$mp.marketplace_id|escape:'htmlall':'UTF-8'}" data-field="sync_products" data-value="{if $mp.sync_products}1{else}0{/if}" data-off="label-default" title="{l s='Click to switch' mod='amazonmarketplacepro'}">{if $mp.sync_products}{l s='Yes' mod='amazonmarketplacepro'}{else}{l s='No' mod='amazonmarketplacepro'}{/if}</button></td>
                     <td><button type="button" class="label mp-toggle {if $mp.sync_stock}label-success{else}label-default{/if}" data-id="{$mp.marketplace_id|escape:'htmlall':'UTF-8'}" data-field="sync_stock" data-value="{if $mp.sync_stock}1{else}0{/if}" data-off="label-default" title="{l s='Click to switch' mod='amazonmarketplacepro'}">{if $mp.sync_stock}{l s='Yes' mod='amazonmarketplacepro'}{else}{l s='No' mod='amazonmarketplacepro'}{/if}</button></td>
+                    <td><button type="button" class="label mp-toggle {if !empty($mp.new_offers_chosen)}label-success{else}label-default{/if}" data-id="{$mp.marketplace_id|escape:'htmlall':'UTF-8'}" data-field="new_offers_chosen" data-value="{if !empty($mp.new_offers_chosen)}1{else}0{/if}" data-off="label-default" title="{l s='Click to switch' mod='amazonmarketplacepro'}">{if !empty($mp.new_offers_chosen)}{l s='Yes' mod='amazonmarketplacepro'}{else}{l s='No' mod='amazonmarketplacepro'}{/if}</button></td>
+                    <td><input type="text" class="form-control input-sm mp-template" data-id="{$mp.marketplace_id|escape:'htmlall':'UTF-8'}" list="mp-tpl-{$mp.marketplace_id|escape:'htmlall':'UTF-8'}" value="{if isset($mp.shipping_template)}{$mp.shipping_template|escape:'htmlall':'UTF-8'}{/if}" style="min-width:200px;" /><datalist id="mp-tpl-{$mp.marketplace_id|escape:'htmlall':'UTF-8'}">{if isset($mkpro_mp_templates[$mp.marketplace_id])}{foreach from=$mkpro_mp_templates[$mp.marketplace_id] item=tplname}<option value="{$tplname|escape:'htmlall':'UTF-8'}"></option>{/foreach}{/if}</datalist></td>
                     <td><button type="button" class="label mp-toggle {if $mp.active}label-success{else}label-danger{/if}" data-id="{$mp.marketplace_id|escape:'htmlall':'UTF-8'}" data-field="active" data-value="{if $mp.active}1{else}0{/if}" data-off="label-danger" title="{l s='Click to switch' mod='amazonmarketplacepro'}">{if $mp.active}{l s='Yes' mod='amazonmarketplacepro'}{else}{l s='No' mod='amazonmarketplacepro'}{/if}</button></td>
                     <td><button type="button" class="btn btn-xs btn-danger btn-delete-mp" data-id="{$mp.marketplace_id|escape:'htmlall':'UTF-8'}"><i class="icon-trash"></i></button></td>
                 </tr>
                 {/foreach}
             {else}
-                <tr><td colspan="{if $mkpro_all_shops}8{else}7{/if}" class="text-muted text-center">{l s='No additional marketplaces configured. The primary marketplace from Settings tab is always active.' mod='amazonmarketplacepro'}</td></tr>
+                <tr><td colspan="{if $mkpro_all_shops}10{else}9{/if}" class="text-muted text-center">{l s='No additional marketplaces configured. The primary marketplace from Settings tab is always active.' mod='amazonmarketplacepro'}</td></tr>
             {/if}
             </tbody>
         </table>
         {if $marketplace_configs}
         <p class="help-block">{l s='Click Yes or No in the table to switch that setting for the marketplace.' mod='amazonmarketplacepro'}</p>
+        <p class="help-block">{l s='With "New offers only for chosen products" on, a product is added to the marketplace only when you set it to Yes on its product page. Offers that already exist there are kept up to date either way. The shipping template is one of those you set up in Seller Central for that marketplace.' mod='amazonmarketplacepro'}</p>
+        <button type="button" id="btn-load-templates" class="btn btn-default"><i class="icon-refresh"></i> {l s='Load shipping templates from Amazon' mod='amazonmarketplacepro'}</button>
         <button type="button" id="btn-multi-sync-products" class="btn btn-primary"><i class="icon-upload"></i> {l s='Send products to these marketplaces' mod='amazonmarketplacepro'}</button>
         <p class="help-block">{l s='For each marketplace above with Products on: compares your catalogue with that marketplace and sends what is missing or different. The same export rules, profiles and category mappings apply. Products that already have an ASIN on your main marketplace are offered on the same Amazon page. Prices are converted with the exchange rates in PrestaShop when the marketplace uses another currency. The cron task "Product sync, all marketplaces" does the same automatically.' mod='amazonmarketplacepro'}</p>
         <div id="multi-sync-result"></div>
@@ -3126,6 +3130,8 @@
         syncSummary: '{l s='%1$s products · %2$s PS only · %3$s Amazon only · %4$s conflicts · %5$s in sync' mod='amazonmarketplacepro' js=1}',
         rowsShown: '{l s='Showing the first %1$s of %2$s rows. The push works on all of them, not only the ones listed here.' mod='amazonmarketplacepro' js=1}',
         confirmResetComparison: '{l s='Empty the comparison? The next "Sync PS to Amazon" rebuilds it from your catalogue as it is now. Nothing on Amazon changes.' mod='amazonmarketplacepro' js=1}',
+        mpTemplateSaved: '{l s='Shipping template saved.' mod='amazonmarketplacepro' js=1}',
+        mpTemplatesLoaded: '{l s='%1$s shipping template(s) found. Click into a field to choose one.' mod='amazonmarketplacepro' js=1}',
         multiSyncLine: '{l s='%1$s: %2$s product(s) compared, %3$s sent.' mod='amazonmarketplacepro' js=1}',
         multiSyncFeed: '{l s='Sent as feed %1$s - follow it under Feed status.' mod='amazonmarketplacepro' js=1}',
         multiSyncNone: '{l s='No marketplace has Products switched on.' mod='amazonmarketplacepro' js=1}',
@@ -4421,6 +4427,42 @@
                 +'&mp_field='+encodeURIComponent(btn.getAttribute('data-field'))+'&mp_value='+next);
         });
 
+        // Shipping template of an added marketplace: saved when it changes.
+        document.addEventListener('change', function (e) {
+            var input = e.target;
+            if (!input.classList || !input.classList.contains('mp-template')) return;
+            ajaxPost('{$ajax_save_mp_template_url|escape:'javascript':'UTF-8'}', function (data) {
+                var ok = data && data.success;
+                out.innerHTML = '<div class="alert alert-' + (ok ? 'success' : 'danger') + '">'
+                    + esc(ok ? T.mpTemplateSaved : (data && data.error ? data.error : T.mpFailed)) + '</div>';
+            }, 'mp_marketplace_id='+encodeURIComponent(input.getAttribute('data-id'))+'&mp_template='+encodeURIComponent(input.value));
+        });
+        var btnTpl = document.getElementById('btn-load-templates');
+        if (btnTpl) {
+            btnTpl.addEventListener('click', function () {
+                btnTpl.disabled = true;
+                ajaxPost('{$ajax_load_templates_url|escape:'javascript':'UTF-8'}', function (data) {
+                    btnTpl.disabled = false;
+                    var n = 0, lists = (data && data.templates) || {};
+                    for (var id in lists) {
+                        if (!lists.hasOwnProperty(id)) continue;
+                        var list = document.getElementById('mp-tpl-' + id);
+                        n += lists[id].length;
+                        if (!list) continue;
+                        list.innerHTML = '';
+                        for (var i = 0; i < lists[id].length; i++) {
+                            var o = document.createElement('option');
+                            o.value = lists[id][i];
+                            list.appendChild(o);
+                        }
+                    }
+                    out.innerHTML = (data && data.success)
+                        ? '<div class="alert alert-success">'+esc(fmt(T.mpTemplatesLoaded, n))+'</div>'
+                        : '<div class="alert alert-danger">'+esc(data && data.error ? data.error : T.unexpected)+'</div>';
+                });
+            });
+        }
+
         // Compare and send to every added marketplace with Products on.
         var btnSync = document.getElementById('btn-multi-sync-products');
         var syncOut = document.getElementById('multi-sync-result');
@@ -5448,7 +5490,7 @@
             'sync-products-ps', 'match-catalog', 'send-pending', 'sync-products-amazon', 'import-catalog',
             'amz-update-run', 'feed-poll', 'list-amazon-products', 'pt-search-btn', 'pt-load', 'pt-refresh',
             'queue-run', 'import-returns', 'process-returns', 'btn-sync-fba', 'btn-fba-stock-ps', 'btn-create-mcf',
-            'btn-save-mp', 'btn-multi-sync-products', 'btn-fetch-pricing', 'btn-apply-rules', 'btn-push-prices', 'btn-fetch-fees',
+            'btn-save-mp', 'btn-load-templates', 'btn-multi-sync-products', 'btn-fetch-pricing', 'btn-apply-rules', 'btn-push-prices', 'btn-fetch-fees',
             'btn-report-listings', 'btn-report-settlement', 'btn-report-fba-inv', 'btn-poll-reports',
             'btn-import-promos', 'btn-export-promos', 'btn-create-cart-rules', 'deletions-list', 'deletions-send'];
         var buttons = [];
@@ -5456,7 +5498,7 @@
             var b = document.getElementById(ids[i]);
             if (b) buttons.push(b);
         }
-        var byClass = document.querySelectorAll('.pending-create, .pending-delete, .btn-delete-mp, .mp-toggle');
+        var byClass = document.querySelectorAll('.pending-create, .pending-delete, .btn-delete-mp, .mp-toggle, .mp-template');
         for (var c = 0; c < byClass.length; c++) buttons.push(byClass[c]);
 
         for (var k = 0; k < buttons.length; k++) {

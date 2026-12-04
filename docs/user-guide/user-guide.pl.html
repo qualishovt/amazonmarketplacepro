@@ -316,7 +316,7 @@
   <figcaption>Katalog &gt; Narzuty i reguły.</figcaption>
 </figure>
 <p>Narzuty to wartości stałe („5.99”) lub procentowe („10%”), stosowane do ceny eksportowanej. Reguły działają kaskadowo dla każdego produktu: kategoria, potem producent, potem dostawca; wygrywa pierwsze źródło z wartością, a gdy żadne nie pasuje, obowiązują wartości domyślne. Ta sama kaskada ustala czas przygotowania i kontakt GPSR.</p>
-<p>Tabele <b>Reguły kategorii</b>, <b>Reguły producentów</b> i <b>Reguły dostawców</b> zawierają dla każdej pozycji narzut cenowy, czas realizacji wysyłki, e-mail lub link GPSR oraz przełącznik synchronizacji tak/nie. Tabela producentów zawiera też kraj pochodzenia. Zapis dodaje objęte zmianą produkty do kolejki, aby następna synchronizacja różnicowa wysłała je ponownie.</p>
+<p>Tabele <b>Reguły kategorii</b>, <b>Reguły producentów</b> i <b>Reguły dostawców</b> zawierają dla każdej pozycji narzut cenowy, czas realizacji wysyłki, e-mail GPSR oraz przełącznik synchronizacji tak/nie. Tabela producentów zawiera też kraj pochodzenia. Zapis dodaje objęte zmianą produkty do kolejki, aby następna synchronizacja różnicowa wysłała je ponownie.</p>
 
 <h2>5.6 Reguły produktów, Kolejka, Osierocone</h2>
 <p><b>Reguły produktów</b> pozwalają wyłączyć pojedyncze produkty z synchronizacji z Amazon lub nadać produktowi własny kontakt GPSR, który ma pierwszeństwo przed kontaktami producenta i dostawcy. To samo, a nawet więcej, znajdziesz w zakładce Amazon każdego produktu (sekcja 6).</p>
@@ -337,7 +337,8 @@
   <tr><td class="k">Czas przygotowania, Szablon wysyłki, Browse node, Marka zastępcza</td><td>Wartości z profilu i ustawień globalnych, ustawiane dla pojedynczego produktu.</td></tr>
   <tr><td class="k">Stan, Uwaga o stanie</td><td>Zastępuje globalną wartość domyślną, z pełną listą stanów Amazon.</td></tr>
   <tr><td class="k">Najważniejsze cechy produktu</td><td>Jeden punkt kluczowy w wierszu, maksymalnie pięć po 500 znaków. Gdy pole jest puste, punkty są generowane z krótkiego opisu.</td></tr>
-  <tr><td class="k">Kontakt GPSR</td><td>E-mail lub adres URL osoby odpowiedzialnej; ma pierwszeństwo przed kontaktem producenta i dostawcy.</td></tr>
+  <tr><td class="k">Kontakt GPSR</td><td>Adres e-mail producenta, dokładnie taki jak zarejestrowany w Seller Central; ma pierwszeństwo przed kontaktem producenta i dostawcy.</td></tr>
+  <tr><td class="k">Oświadczenie o bezpieczeństwie GPSR</td><td>Twoje oświadczenie wobec Amazon, że produkt nie wymaga ostrzeżeń ani informacji o bezpieczeństwie. Wysyłane przy tworzeniu produktu.</td></tr>
   <tr><td class="k">Opcje prezentu, Kod Transparency</td><td>Oferuj opakowanie na prezent i wiadomość prezentową; kod Transparency produktu, jeśli uczestniczysz w programie.</td></tr>
   <tr><td class="k">Zastosuj te ustawienia do</td><td>Przy zapisie zastosuj te same wartości do wszystkich produktów w tej samej kategorii domyślnej, tego samego producenta, tego samego dostawcy albo do wszystkich aktywnych produktów. Pola identyfikujące (SKU, ASIN, cena, kod Transparency) nigdy nie są przenoszone.</td></tr>
 </table>
@@ -400,6 +401,7 @@
 <p>Wpisz identyfikator zamówienia PrestaShop i kliknij <span class="btn">Utwórz zamówienie MCF</span>, aby Amazon wysłał zamówienie PrestaShop z Twoich zapasów FBA.</p>
 <h3>Wiele kont</h3>
 <p>Dodaj kolejne marketplace'y Amazon, każdy z własnym lub głównym identyfikatorem sprzedawcy, i dla każdego wybierz, czy synchronizować zamówienia, produkty i stany. Obsługują je zadania <i>Import zamówień, wszystkie marketplace'y</i> i <i>Synchronizacja produktów, wszystkie marketplace'y</i>. Główny marketplace z Ustawień jest zawsze aktywny.</p>
+<p>Dla każdego dodanego rynku wybierasz szablon wysyłki nowych ofert (<b>Wczytaj szablony wysyłki z Amazon</b> pokazuje szablony utworzone w Seller Central) oraz to, czy nowe oferty powstają dla wszystkich produktów, czy tylko dla wybranych. Na stronie produktu tabela <b>Inne rynki Amazon</b> określa dla każdego rynku, czy produkt jest oferowany, w jakiej cenie i z jakim szablonem wysyłki. Pusta cena oznacza cenę z głównego rynku. Zaplanowane zadanie synchronizacji produktów na wszystkich rynkach utrzymuje oferty w aktualnym stanie.</p>
 
 <!-- ───────────────────────── 9 MONEY ───────────────────────── -->
 <h1>9. Finanse</h1>

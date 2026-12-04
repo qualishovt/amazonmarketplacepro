@@ -316,7 +316,7 @@
   <figcaption>Catalogue &gt; Majorations et règles.</figcaption>
 </figure>
 <p>Les majorations sont des valeurs fixes («&nbsp;5.99&nbsp;») ou des pourcentages («&nbsp;10%&nbsp;») appliqués au prix exporté. Les règles se cascadent produit par produit&nbsp;: catégorie, puis fabricant, puis fournisseur&nbsp;; la première source pourvue d'une valeur l'emporte, et les valeurs par défaut s'appliquent lorsqu'aucune ne correspond. La même cascade détermine le délai de traitement et le contact GPSR.</p>
-<p>Les tableaux <b>Règles par catégorie</b>, <b>Règles par fabricant</b> et <b>Règles par fournisseur</b> contiennent, pour chaque entité, la majoration de prix, le délai d'expédition, l'e-mail ou le lien GPSR, et un interrupteur de synchronisation oui/non. Le tableau des fabricants contient aussi le pays d'origine. L'enregistrement met les produits concernés en file d'attente afin que la prochaine synchronisation différentielle les renvoie.</p>
+<p>Les tableaux <b>Règles par catégorie</b>, <b>Règles par fabricant</b> et <b>Règles par fournisseur</b> contiennent, pour chaque entité, la majoration de prix, le délai d'expédition, l'e-mail GPSR, et un interrupteur de synchronisation oui/non. Le tableau des fabricants contient aussi le pays d'origine. L'enregistrement met les produits concernés en file d'attente afin que la prochaine synchronisation différentielle les renvoie.</p>
 
 <h2>5.6 Règles par produit, File d'attente, Orphelines</h2>
 <p>Les <b>Règles par produit</b> excluent certains produits de la synchronisation Amazon ou attribuent à un produit son propre contact GPSR, qui prime sur les contacts du fabricant et du fournisseur. Les mêmes réglages, et d'autres encore, sont disponibles dans l'onglet Amazon de chaque produit (section 6).</p>
@@ -337,7 +337,8 @@
   <tr><td class="k">Délai de traitement, Modèle de livraison, Browse node, Marque imposée</td><td>Versions propres au produit des valeurs du profil et des valeurs globales.</td></tr>
   <tr><td class="k">État, Note d'état</td><td>Remplace la valeur globale par défaut, avec la liste complète des états d'Amazon.</td></tr>
   <tr><td class="k">Points clés du produit</td><td>Un point clé par ligne, jusqu'à cinq, de 500 caractères chacun. Vide&nbsp;: ils sont générés à partir de la description courte.</td></tr>
-  <tr><td class="k">Contact GPSR</td><td>E-mail ou URL de la personne responsable&nbsp;; prime sur le contact du fabricant et du fournisseur.</td></tr>
+  <tr><td class="k">Contact GPSR</td><td>L'adresse e-mail du fabricant, exactement comme enregistrée dans Seller Central&nbsp;; prime sur le contact du fabricant et du fournisseur.</td></tr>
+  <tr><td class="k">Attestation de sécurité GPSR</td><td>Votre déclaration à Amazon que le produit ne nécessite ni avertissement ni information de sécurité. Envoyée à la création du produit.</td></tr>
   <tr><td class="k">Options cadeau, Code Transparency</td><td>Proposer l'emballage cadeau et le message cadeau&nbsp;; le code Transparency du produit s'il est inscrit au programme.</td></tr>
   <tr><td class="k">Propager ces réglages à</td><td>Applique les mêmes valeurs, à l'enregistrement, à tous les produits de la même catégorie par défaut, du même fabricant, du même fournisseur, ou à tous les produits actifs. Les champs d'identité (SKU, ASIN, prix, code Transparency) ne sont jamais propagés.</td></tr>
 </table>
@@ -400,6 +401,7 @@
 <p>Saisissez l'ID d'une commande PrestaShop et cliquez sur <span class="btn">Créer la commande MCF</span> pour qu'Amazon expédie cette commande PrestaShop depuis votre stock FBA.</p>
 <h3>Multi-comptes</h3>
 <p>Ajoutez d'autres places de marché Amazon, chacune avec son propre identifiant vendeur ou celui de la place principale, et choisissez pour chacune si les commandes, les produits et le stock sont synchronisés. Les tâches <i>Importer les commandes, toutes places de marché</i> et <i>Synchronisation des produits, toutes places de marché</i> les prennent en charge. La place de marché principale définie dans Paramètres est toujours active.</p>
+<p>Pour chaque place de marché ajoutée, vous choisissez le modèle d'expédition des nouvelles offres (<b>Charger les modèles d'expédition depuis Amazon</b> affiche ceux créés dans Seller Central) et si les nouvelles offres concernent tous les produits ou seulement ceux choisis. Dans la fiche produit, le tableau <b>Autres places de marché Amazon</b> définit, par place de marché, si le produit est proposé, à quel prix et avec quel modèle d'expédition. Un prix vide correspond au prix de la place de marché principale. La tâche planifiée de synchronisation des produits de toutes les places de marché tient les offres à jour.</p>
 
 <!-- ───────────────────────── 9 MONEY ───────────────────────── -->
 <h1>9. Finances</h1>

@@ -146,12 +146,84 @@ class AmazonProductTypeDefinitions
 
         // Passing sellerId makes Amazon return the values THIS account may
         // use — notably the fulfilment channel codes it is enrolled in.
+        $fetched = $this->fetchSchema($productType, 'LISTING');
+        if ($fetched === false) {
+            return false;
+        }
+        $attributes = $this->flattenSchema($fetched['schema']);
+        $this->writeCache($productType, $fetched['display_name'], $attributes);
+
+        return ['display_name' => $fetched['display_name'], 'attributes' => $attributes];
+    }
+
+    /**
+     * What Amazon accepts in an offer of this seller on this marketplace
+     * (1.6.32): the shipping templates set up in Seller Central and which GPSR
+     * fields exist. A listing names its template by id, not by the name the
+     * seller gave it. Kept for a day per shop and marketplace.
+     *
+     * @param bool $forceRefresh
+     *
+     * @return array|null array('templates' => array(id => name), 'gpsr' => string[]);
+     *                    null when Amazon did not answer
+     */
+    public function offerOptions($forceRefresh = false, $sellerId = null)
+    {
+        $all = json_decode((string) AmzproShop::get('AMZPRO_OFFER_OPTIONS'), true);
+        $all = is_array($all) ? $all : [];
+        $cached = isset($all[$this->marketplaceId]) && is_array($all[$this->marketplaceId]) ? $all[$this->marketplaceId] : null;
+        if (!$forceRefresh && $cached && isset($cached['at']) && time() - (int) $cached['at'] < 86400) {
+            return $cached;
+        }
+
+        $fetched = $this->fetchSchema('PRODUCT', 'LISTING_OFFER_ONLY', $sellerId);
+        if ($fetched === false) {
+            return $cached;
+        }
+        $properties = isset($fetched['schema']['properties']) && is_array($fetched['schema']['properties'])
+            ? $fetched['schema']['properties'] : [];
+        $value = isset($properties['merchant_shipping_group']['items']['properties']['value'])
+            ? $properties['merchant_shipping_group']['items']['properties']['value'] : [];
+        $templates = [];
+        foreach ((isset($value['enum']) && is_array($value['enum']) ? $value['enum'] : []) as $i => $id) {
+            $templates[(string) $id] = isset($value['enumNames'][$i]) ? (string) $value['enumNames'][$i] : (string) $id;
+        }
+        $options = [
+            'at' => time(),
+            'templates' => $templates,
+            'gpsr' => array_values(array_intersect(
+                ['gpsr_manufacturer_reference', 'gpsr_safety_attestation'],
+                array_keys($properties)
+            )),
+        ];
+        $all[$this->marketplaceId] = $options;
+        AmzproShop::set('AMZPRO_OFFER_OPTIONS', json_encode($all));
+
+        return $options;
+    }
+
+    /** Shipping template names known for a marketplace, without asking Amazon. */
+    public static function knownTemplates($marketplaceId)
+    {
+        $all = json_decode((string) AmzproShop::get('AMZPRO_OFFER_OPTIONS'), true);
+
+        return (is_array($all) && isset($all[$marketplaceId]['templates']) && is_array($all[$marketplaceId]['templates']))
+            ? array_values($all[$marketplaceId]['templates']) : [];
+    }
+
+    /**
+     * Amazon's JSON schema for a product type.
+     *
+     * @return array|false array('display_name' => string, 'schema' => array)
+     */
+    private function fetchSchema($productType, $requirements, $sellerId = null)
+    {
         $query = [
             'marketplaceIds' => $this->marketplaceId,
-            'requirements' => 'LISTING',
+            'requirements' => $requirements,
             'locale' => 'DEFAULT',
         ];
-        $sellerId = trim((string) AmzproShop::get('AMZPRO_SELLER_ID'));
+        $sellerId = trim((string) ($sellerId !== null && $sellerId !== '' ? $sellerId : AmzproShop::get('AMZPRO_SELLER_ID')));
         if ($sellerId !== '') {
             $query['sellerId'] = $sellerId;
         }
@@ -201,12 +273,10 @@ class AmazonProductTypeDefinitions
             return false;
         }
 
-        $displayName = isset($resp['body']['displayName']) ? $resp['body']['displayName'] : $productType;
-        $attributes = $this->flattenSchema($schema);
-
-        $this->writeCache($productType, $displayName, $attributes);
-
-        return ['display_name' => $displayName, 'attributes' => $attributes];
+        return [
+            'display_name' => isset($resp['body']['displayName']) ? $resp['body']['displayName'] : $productType,
+            'schema' => $schema,
+        ];
     }
 
     /**
@@ -249,8 +319,12 @@ class AmazonProductTypeDefinitions
                 $names = (isset($valueProp['enumNames']) && is_array($valueProp['enumNames']))
                     ? $valueProp['enumNames'] : [];
                 foreach ($valueProp['enum'] as $i => $v) {
-                    $enum[(string) $v] = isset($names[$i]) ? $names[$i] : (string) $v;
+                    // Yes/no attributes: (string) false would be an empty key.
+                    $key = is_bool($v) ? ($v ? 'true' : 'false') : (string) $v;
+                    $enum[$key] = isset($names[$i]) ? $names[$i] : $key;
                 }
+            } elseif (isset($valueProp['type']) && $valueProp['type'] === 'boolean') {
+                $enum = ['true' => 'true', 'false' => 'false'];
             }
 
             $out[] = [

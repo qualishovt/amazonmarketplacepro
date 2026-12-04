@@ -316,7 +316,7 @@
   <figcaption>Katalog &gt; Aufschläge und Regeln.</figcaption>
 </figure>
 <p>Aufschläge sind feste Werte („5.99“) oder Prozentsätze („10%“), die auf den exportierten Preis angewendet werden. Die Regeln greifen je Produkt kaskadierend: Kategorie, dann Hersteller, dann Lieferant; die erste Quelle mit einem Wert gewinnt, und passt keine, gelten die Standardwerte. Dieselbe Kaskade legt die Bearbeitungszeit und den GPSR-Kontakt fest.</p>
-<p>Die Tabellen <b>Kategorieregeln</b>, <b>Herstellerregeln</b> und <b>Lieferantenregeln</b> enthalten je Eintrag den Preisaufschlag, die Versandvorlaufzeit, die GPSR-E-Mail oder den GPSR-Link und einen Synchronisierungsschalter (Ja/Nein). Die Herstellertabelle enthält zusätzlich das Ursprungsland. Beim Speichern werden die betroffenen Produkte in die Warteschlange gestellt, damit die nächste Delta-Synchronisierung sie erneut sendet.</p>
+<p>Die Tabellen <b>Kategorieregeln</b>, <b>Herstellerregeln</b> und <b>Lieferantenregeln</b> enthalten je Eintrag den Preisaufschlag, die Versandvorlaufzeit, die GPSR-E-Mail und einen Synchronisierungsschalter (Ja/Nein). Die Herstellertabelle enthält zusätzlich das Ursprungsland. Beim Speichern werden die betroffenen Produkte in die Warteschlange gestellt, damit die nächste Delta-Synchronisierung sie erneut sendet.</p>
 
 <h2>5.6 Produktregeln, Warteschlange, Verwaiste</h2>
 <p><b>Produktregeln</b> nehmen einzelne Produkte von der Amazon-Synchronisierung aus oder geben einem Produkt einen eigenen GPSR-Kontakt, der die Hersteller- und Lieferantenkontakte überschreibt. Dasselbe und mehr bietet der Amazon-Tab jedes Produkts (Abschnitt 6).</p>
@@ -337,7 +337,8 @@
   <tr><td class="k">Bearbeitungszeit, Versandvorlage, Browse-Node, Abweichende Marke</td><td>Produktbezogene Fassungen der Werte aus Profil und globalen Einstellungen.</td></tr>
   <tr><td class="k">Zustand, Zustandshinweis</td><td>Überschreibt den globalen Standardwert, mit Amazons vollständiger Liste der Zustände.</td></tr>
   <tr><td class="k">Wichtigste Produktmerkmale</td><td>Ein Aufzählungspunkt je Zeile, bis zu fünf mit je 500 Zeichen. Bleibt das Feld leer, werden sie aus der Kurzbeschreibung erzeugt.</td></tr>
-  <tr><td class="k">GPSR-Kontakt</td><td>E-Mail oder URL der verantwortlichen Person; überschreibt den Hersteller- und Lieferantenkontakt.</td></tr>
+  <tr><td class="k">GPSR-Kontakt</td><td>Die E-Mail-Adresse des Herstellers, genau wie in Seller Central hinterlegt; überschreibt den Hersteller- und Lieferantenkontakt.</td></tr>
+  <tr><td class="k">GPSR-Sicherheitsbescheinigung</td><td>Ihre Erklärung gegenüber Amazon, dass das Produkt keine Warn- oder Sicherheitshinweise benötigt. Wird beim Anlegen des Produkts gesendet.</td></tr>
   <tr><td class="k">Geschenkoptionen, Transparency-Code</td><td>Geschenkverpackung und Geschenknachricht anbieten; der Transparency-Code des Produkts, falls Sie am Programm teilnehmen.</td></tr>
   <tr><td class="k">Diese Einstellungen übertragen auf</td><td>Beim Speichern dieselben Werte auf alle Produkte derselben Standardkategorie, desselben Herstellers oder desselben Lieferanten oder auf alle aktiven Produkte anwenden. Identitätsfelder (SKU, ASIN, Preis, Transparency-Code) werden nie übertragen.</td></tr>
 </table>
@@ -400,6 +401,7 @@
 <p>Geben Sie eine PrestaShop-Bestell-ID ein und klicken Sie auf <span class="btn">MCF-Bestellung anlegen</span>, damit Amazon eine PrestaShop-Bestellung aus Ihrem FBA-Bestand versendet.</p>
 <h3>Mehrere Konten</h3>
 <p>Fügen Sie weitere Amazon-Marktplätze hinzu, jeweils mit eigener oder der Haupt-Verkäufer-ID, und wählen Sie je Marktplatz, ob Bestellungen, Produkte und Bestand synchronisiert werden. Die Aufgaben <i>Bestellungen importieren, alle Marktplätze</i> und <i>Produktsynchronisierung, alle Marktplätze</i> decken sie ab. Der Hauptmarktplatz aus den Einstellungen ist immer aktiv.</p>
+<p>Für jeden hinzugefügten Marktplatz wählen Sie die Versandvorlage neuer Angebote (<b>Versandvorlagen von Amazon laden</b> zeigt die in Seller Central angelegten) und ob neue Angebote für alle Produkte oder nur für ausgewählte angelegt werden. Auf der Produktseite legen Sie in der Tabelle <b>Weitere Amazon-Marktplätze</b> je Marktplatz fest, ob das Produkt angeboten wird, zu welchem Preis und mit welcher Versandvorlage. Ein leerer Preis bedeutet den Preis des Hauptmarktplatzes. Die geplante Aufgabe <b>Produktsynchronisierung, alle Marktplätze</b> hält die Angebote aktuell.</p>
 
 <!-- ───────────────────────── 9 MONEY ───────────────────────── -->
 <h1>9. Finanzen</h1>

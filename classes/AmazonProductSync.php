@@ -76,6 +76,12 @@ class AmazonProductSync
     private $client;
     private $marketplaceId;
     private $sellerId;
+    /** @var array|null This marketplace's Multi-Account row, once read */
+    private $mpConfig;
+    /** @var array|null|false Amazon's offer options; false = not asked yet */
+    private $offerOptions = false;
+    /** @var bool The template list was already read again in this run */
+    private $templatesRefreshed = false;
     private $lastError;
     private $notices = [];
     private $useMock = false;
@@ -230,8 +236,140 @@ class AmazonProductSync
         if ((bool) AmzproShop::get('AMZPRO_ONLY_WITH_ASIN', $this->shopId())) {
             $where .= ' AND (p.`is_parent` = 1 OR ' . $hasAsin . ')';
         }
+        if ($this->marketplaceKey() !== '') {
+            // The product's own choice for this marketplace; without one, new
+            // offers are added for every product or only for chosen ones.
+            $like = 'IFNULL(ov.`marketplace_settings`, \'\') LIKE \'%"' . pSQL($this->marketplaceId) . '":{"send":';
+            $where .= ' AND NOT (' . $like . '0%\')';
+            $config = $this->marketplaceConfig();
+            if (!empty($config['new_offers_chosen'])) {
+                $where .= ' AND (p.`amazon_exists` = 1 OR ' . $like . '1%\')';
+            }
+        }
 
         return $where;
+    }
+
+    /** This marketplace's row under Multi-Account; empty for the main one. */
+    private function marketplaceConfig()
+    {
+        if ($this->mpConfig === null) {
+            $this->mpConfig = [];
+            if ($this->marketplaceKey() !== '') {
+                require_once dirname(__FILE__) . '/AmazonMultiMarketplace.php';
+                $row = (new AmazonMultiMarketplace())->getMarketplaceConfig($this->marketplaceId, $this->shopId());
+                $this->mpConfig = is_array($row) ? $row : [];
+            }
+        }
+
+        return $this->mpConfig;
+    }
+
+    /**
+     * What Amazon accepts in this seller's offers here (shipping templates,
+     * GPSR fields), or null when it did not answer.
+     */
+    private function offerOptions($forceRefresh = false)
+    {
+        if ($this->offerOptions === false || $forceRefresh) {
+            $this->offerOptions = null;
+            if (!$this->useMock) {
+                require_once dirname(__FILE__) . '/AmazonProductTypeDefinitions.php';
+                $definitions = new AmazonProductTypeDefinitions($this->client, $this->marketplaceId);
+                $this->offerOptions = $definitions->offerOptions($forceRefresh, $this->sellerId);
+            }
+        }
+
+        return $this->offerOptions;
+    }
+
+    /**
+     * The id Amazon uses for a shipping template given by name or id.
+     *
+     * @return string|null null when Amazon's list is known and has no such template
+     */
+    private function shippingTemplateId($template)
+    {
+        for ($i = 0; $i < 2; ++$i) {
+            // A template created today is missing from the kept list: ask once more.
+            $options = $this->offerOptions($i === 1 && !$this->templatesRefreshed);
+            if ($i === 1) {
+                $this->templatesRefreshed = true;
+            }
+            if (!$options || empty($options['templates'])) {
+                return $template;
+            }
+            foreach ($options['templates'] as $id => $name) {
+                if ((string) $id === $template || Tools::strtolower(trim($name)) === Tools::strtolower($template)) {
+                    return (string) $id;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Last step of every body that creates an offer: the shipping template by
+     * its id, and on an added marketplace that marketplace's own template.
+     */
+    private function applyShippingTemplate($attributes, $r)
+    {
+        $value = isset($attributes['merchant_shipping_group'][0]['value'])
+            ? trim((string) $attributes['merchant_shipping_group'][0]['value']) : '';
+        $own = '';
+        if ($this->marketplaceKey() !== '') {
+            $setting = AmazonProductOverride::marketplaceSetting(
+                ['marketplace_settings' => isset($r['ov_marketplace_settings']) ? $r['ov_marketplace_settings'] : ''],
+                $this->marketplaceId
+            );
+            $config = $this->marketplaceConfig();
+            $own = $setting['template'] !== '' ? $setting['template']
+                : (isset($config['shipping_template']) ? trim((string) $config['shipping_template']) : '');
+        }
+        unset($attributes['merchant_shipping_group']);
+        $template = $own !== '' ? $own : $value;
+        if ($template === '') {
+            return $attributes;
+        }
+        $id = $this->shippingTemplateId($template);
+        if ($id === null) {
+            // The main marketplace's template does not exist here: Amazon's
+            // default applies. A template chosen for this marketplace is sent
+            // as it is, so that Amazon names the mistake.
+            if ($this->marketplaceKey() !== '' && $own === '') {
+                return $attributes;
+            }
+            $id = $template;
+        }
+        $attributes['merchant_shipping_group'] = [['value' => $id, 'marketplace_id' => $this->marketplaceId]];
+
+        return $attributes;
+    }
+
+    /**
+     * GPSR: the manufacturer's e-mail as registered in Seller Central, and the
+     * merchant's statement that the product needs no safety information.
+     *
+     * @param array|null $allowed attribute names Amazon accepts; null = all
+     */
+    private function gpsrAttributes($r, $allowed = null)
+    {
+        $idProduct = isset($r['id_product']) ? (int) $r['id_product'] : 0;
+        $email = !empty($r['ov_gpsr_contact']) ? trim((string) $r['ov_gpsr_contact'])
+            : AmazonListingSettings::resolveGpsrContact($idProduct);
+        $out = [];
+        if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $out['gpsr_manufacturer_reference'] = [[
+                'gpsr_manufacturer_email_address' => $email,
+                'marketplace_id' => $this->marketplaceId,
+            ]];
+        }
+        if (!empty($r['ov_gpsr_safe'])) {
+            $out['gpsr_safety_attestation'] = [['value' => true, 'marketplace_id' => $this->marketplaceId]];
+        }
+
+        return $allowed === null ? $out : array_intersect_key($out, array_flip($allowed));
     }
 
     private function listingJoins($p)
@@ -488,6 +626,18 @@ class AmazonProductSync
                     // is 19.95 with 19 %, but 19.94 if the net is rounded first.
                     if (isset($row[$field]) && (float) $row[$field] > 0) {
                         $psRows[$i][$field] = AmazonListingSettings::applyRounding((float) $row[$field] * $factor);
+                    }
+                }
+                // The product's own price on an added marketplace: in that
+                // marketplace's currency, sent as entered (1.6.32).
+                if ($this->marketplaceKey() !== '') {
+                    $own = AmazonProductOverride::marketplaceSetting(
+                        isset($overrides[$idProduct]) ? $overrides[$idProduct] : null, $this->marketplaceId
+                    );
+                    if ($own['price'] > 0 && isset($row['price'])) {
+                        $psRows[$i]['price'] = $own['price'];
+                        $psRows[$i]['list_price'] = 0;
+                        $psRows[$i]['sale_price'] = 0;
                     }
                 }
             }
@@ -2184,6 +2334,8 @@ class AmazonProductSync
                     ov.`amazon_title` AS ov_title, ov.`amazon_description` AS ov_description,
                     ov.`manufacturer` AS ov_manufacturer,
                     ov.`amazon_size` AS ov_size, ov.`model_name` AS ov_model_name,
+                    ov.`gpsr_contact` AS ov_gpsr_contact, ov.`gpsr_safe` AS ov_gpsr_safe,
+                    ov.`marketplace_settings` AS ov_marketplace_settings,
                     ov.`bullet_points` AS ov_bullet_points,
                     ov.`condition_type` AS ov_condition_type,
                     ov.`condition_note` AS ov_condition_note,
@@ -2605,6 +2757,8 @@ class AmazonProductSync
                     ov.`amazon_title` AS ov_title, ov.`amazon_description` AS ov_description,
                     ov.`manufacturer` AS ov_manufacturer,
                     ov.`amazon_size` AS ov_size, ov.`model_name` AS ov_model_name,
+                    ov.`gpsr_contact` AS ov_gpsr_contact, ov.`gpsr_safe` AS ov_gpsr_safe,
+                    ov.`marketplace_settings` AS ov_marketplace_settings,
                     ov.`bullet_points` AS ov_bullet_points,
                     ov.`condition_type` AS ov_condition_type,
                     ov.`condition_note` AS ov_condition_note,
@@ -2935,22 +3089,7 @@ class AmazonProductSync
             ]];
         }
 
-        // GPSR responsible-person contact (product > manufacturer/supplier priority)
-        $gpsr = !empty($r['ov_gpsr_contact']) ? trim((string) $r['ov_gpsr_contact'])
-            : AmazonListingSettings::resolveGpsrContact($idProduct);
-        if ($gpsr !== '') {
-            if (filter_var($gpsr, FILTER_VALIDATE_EMAIL)) {
-                $attributes['gpsr_manufacturer_email_address'] = [[
-                    'value' => $gpsr,
-                    'marketplace_id' => $this->marketplaceId,
-                ]];
-            } else {
-                $attributes['gpsr_manufacturer_reference'] = [[
-                    'value' => $gpsr,
-                    'marketplace_id' => $this->marketplaceId,
-                ]];
-            }
-        }
+        $attributes += $this->gpsrAttributes($r);
 
         // Country of origin (from the manufacturer rule)
         $coo = AmazonListingSettings::resolveCountryOfOrigin($idProduct);
@@ -3157,7 +3296,7 @@ class AmazonProductSync
         return [
             'productType' => $r['amazon_product_type'],
             'requirements' => 'LISTING',
-            'attributes' => $attributes,
+            'attributes' => $this->applyShippingTemplate($attributes, $r),
         ];
     }
 
@@ -3502,10 +3641,16 @@ class AmazonProductSync
             $idProduct, isset($r['id_product_attribute']) ? (int) $r['id_product_attribute'] : 0
         );
 
+        // Only what Amazon lists for offers: this body has no product data.
+        $options = $this->gpsrAttributes($r) ? $this->offerOptions() : null;
+        if ($options && !empty($options['gpsr'])) {
+            $attributes += $this->gpsrAttributes($r, $options['gpsr']);
+        }
+
         return [
             'productType' => 'PRODUCT',
             'requirements' => 'LISTING_OFFER_ONLY',
-            'attributes' => $attributes,
+            'attributes' => $this->applyShippingTemplate($attributes, $r),
         ];
     }
 

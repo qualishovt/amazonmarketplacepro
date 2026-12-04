@@ -316,7 +316,7 @@
   <figcaption>Catálogo &gt; Márgenes y reglas.</figcaption>
 </figure>
 <p>Los márgenes son valores fijos («5.99») o porcentajes («10%») que se aplican al precio exportado. Las reglas se aplican en cascada por producto: categoría, luego fabricante y luego proveedor; gana la primera fuente que tenga un valor, y si ninguna coincide se aplican los valores por defecto. La misma cascada fija el plazo de preparación y el contacto GPSR.</p>
-<p>Las tablas <b>Reglas por categoría</b>, <b>Reglas por fabricante</b> y <b>Reglas por proveedor</b> contienen, para cada elemento, el margen de precio, el plazo de envío, el correo o enlace GPSR y un interruptor de Sincronización (sí/no). La tabla de fabricantes también contiene el país de origen. Al guardar, los productos afectados pasan a la cola para que la próxima sincronización diferencial vuelva a enviarlos.</p>
+<p>Las tablas <b>Reglas por categoría</b>, <b>Reglas por fabricante</b> y <b>Reglas por proveedor</b> contienen, para cada elemento, el margen de precio, el plazo de envío, el correo GPSR y un interruptor de Sincronización (sí/no). La tabla de fabricantes también contiene el país de origen. Al guardar, los productos afectados pasan a la cola para que la próxima sincronización diferencial vuelva a enviarlos.</p>
 
 <h2>5.6 Reglas por producto, Cola, Huérfanos</h2>
 <p><b>Reglas por producto</b> excluye productos concretos de la sincronización con Amazon o da a un producto su propio contacto GPSR, que tiene prioridad sobre los contactos del fabricante y del proveedor. Lo mismo, y más, está disponible en la pestaña Amazon de cada producto (sección 6).</p>
@@ -337,7 +337,8 @@
   <tr><td class="k">Plazo de preparación, Plantilla de envío, Browse node, Marca sustitutiva</td><td>Versiones por producto de los valores del perfil y de los globales.</td></tr>
   <tr><td class="k">Estado, Nota de estado</td><td>Sustituyen el valor global predeterminado, con la lista completa de estados de Amazon.</td></tr>
   <tr><td class="k">Características principales del producto</td><td>Un punto clave por línea, hasta cinco de 500 caracteres. Si se deja vacío, se generan a partir de la descripción corta.</td></tr>
-  <tr><td class="k">Contacto GPSR</td><td>Correo o URL de la persona responsable; tiene prioridad sobre el contacto del fabricante y del proveedor.</td></tr>
+  <tr><td class="k">Contacto GPSR</td><td>La dirección de correo del fabricante, exactamente como está registrada en Seller Central; tiene prioridad sobre el contacto del fabricante y del proveedor.</td></tr>
+  <tr><td class="k">Certificación de seguridad GPSR</td><td>Su declaración a Amazon de que el producto no necesita advertencias ni información de seguridad. Se envía al crear el producto.</td></tr>
   <tr><td class="k">Opciones de regalo, Código Transparency</td><td>Ofrecer envoltorio y mensaje de regalo; el código Transparency del producto si está inscrito.</td></tr>
   <tr><td class="k">Propagar estos ajustes a</td><td>Aplica los mismos valores, al guardar, a todos los productos de la misma categoría predeterminada, del mismo fabricante o del mismo proveedor, o a todos los productos activos. Los campos de identidad (SKU, ASIN, precio, código Transparency) nunca se propagan.</td></tr>
 </table>
@@ -400,6 +401,7 @@
 <p>Introduce un ID de pedido de PrestaShop y pulsa <span class="btn">Crear pedido MCF</span> para que Amazon envíe un pedido de PrestaShop desde tu inventario de FBA.</p>
 <h3>Multicuenta</h3>
 <p>Añade más marketplaces de Amazon, cada uno con su propio ID de vendedor o con el principal, y elige para cada marketplace si se sincronizan los pedidos, los productos y las existencias. Las tareas <i>Importar pedidos, todos los marketplaces</i> y <i>Sincronización de productos, todos los marketplaces</i> se encargan de ellos. El marketplace principal de Ajustes siempre está activo.</p>
+<p>Para cada marketplace añadido elige la plantilla de envío de las ofertas nuevas (<b>Cargar plantillas de envío desde Amazon</b> muestra las creadas en Seller Central) y si las ofertas nuevas se crean para todos los productos o solo para los elegidos. En la ficha del producto, la tabla <b>Otros marketplaces de Amazon</b> fija, por marketplace, si se ofrece el producto, a qué precio y con qué plantilla de envío. Un precio vacío significa el precio del marketplace principal. La tarea programada de sincronización de productos de todos los marketplaces mantiene las ofertas al día.</p>
 
 <!-- ───────────────────────── 9 MONEY ───────────────────────── -->
 <h1>9. Finanzas</h1>

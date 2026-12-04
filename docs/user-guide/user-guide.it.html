@@ -316,7 +316,7 @@
   <figcaption>Catalogo &gt; Ricarichi e regole.</figcaption>
 </figure>
 <p>I ricarichi sono valori fissi («5.99») o percentuali («10%») applicati al prezzo esportato. Le regole si applicano a cascata per prodotto: categoria, poi produttore, poi fornitore; vince la prima fonte che ha un valore, e se nessuna corrisponde valgono i valori predefiniti. La stessa cascata stabilisce il tempo di gestione e il contatto GPSR.</p>
-<p>Le tabelle <b>Regole per categoria</b>, <b>Regole per produttore</b> e <b>Regole per fornitore</b> contengono, per ciascuna voce, il ricarico sul prezzo, il tempo di spedizione, l'e-mail o il link GPSR e un interruttore Sì/No di sincronizzazione. La tabella dei produttori contiene anche il paese di origine. Il salvataggio mette in coda i prodotti interessati, così la prossima sincronizzazione differenziale li reinvia.</p>
+<p>Le tabelle <b>Regole per categoria</b>, <b>Regole per produttore</b> e <b>Regole per fornitore</b> contengono, per ciascuna voce, il ricarico sul prezzo, il tempo di spedizione, l'e-mail GPSR e un interruttore Sì/No di sincronizzazione. La tabella dei produttori contiene anche il paese di origine. Il salvataggio mette in coda i prodotti interessati, così la prossima sincronizzazione differenziale li reinvia.</p>
 
 <h2>5.6 Regole per prodotto, Coda, Orfane</h2>
 <p><b>Regole per prodotto</b> permette di escludere singoli prodotti dalla sincronizzazione con Amazon o di assegnare a un prodotto un proprio contatto GPSR, che prevale sui contatti di produttore e fornitore. Le stesse opzioni, e altre ancora, sono disponibili nella scheda Amazon di ciascun prodotto (sezione 6).</p>
@@ -337,7 +337,8 @@
   <tr><td class="k">Tempo di gestione, Modello di spedizione, Browse node, Marca sostitutiva</td><td>Versioni per singolo prodotto dei valori del profilo e di quelli globali.</td></tr>
   <tr><td class="k">Condizione, Nota sulla condizione</td><td>Sostituiscono il valore predefinito globale, con l'elenco completo delle condizioni di Amazon.</td></tr>
   <tr><td class="k">Caratteristiche principali del prodotto</td><td>Un punto elenco per riga, fino a cinque da 500 caratteri ciascuno. Se il campo è vuoto, vengono generati dalla descrizione breve.</td></tr>
-  <tr><td class="k">Contatto GPSR</td><td>E-mail o URL della persona responsabile; prevale sul contatto di produttore e fornitore.</td></tr>
+  <tr><td class="k">Contatto GPSR</td><td>L'indirizzo e-mail del produttore, esattamente come registrato in Seller Central; prevale sul contatto di produttore e fornitore.</td></tr>
+  <tr><td class="k">Attestazione di sicurezza GPSR</td><td>La tua dichiarazione ad Amazon che il prodotto non richiede avvertenze né informazioni di sicurezza. Inviata alla creazione del prodotto.</td></tr>
   <tr><td class="k">Opzioni regalo, Codice Transparency</td><td>Offri confezione regalo e messaggio regalo; il codice Transparency del prodotto, se aderisci al programma.</td></tr>
   <tr><td class="k">Propaga queste impostazioni a</td><td>Applica gli stessi valori, al salvataggio, a tutti i prodotti della stessa categoria predefinita, dello stesso produttore, dello stesso fornitore, oppure a tutti i prodotti attivi. I campi identificativi (SKU, ASIN, prezzo, codice Transparency) non vengono mai propagati.</td></tr>
 </table>
@@ -400,6 +401,7 @@
 <p>Inserisci un ID ordine PrestaShop e premi <span class="btn">Crea ordine MCF</span> per far spedire ad Amazon un ordine PrestaShop dal tuo inventario FBA.</p>
 <h3>Multi-account</h3>
 <p>Aggiungi altri marketplace Amazon, ciascuno con il proprio ID venditore o con quello principale, e scegli per ogni marketplace se sincronizzare ordini, prodotti e giacenze. Se ne occupano le attività <i>Importa gli ordini, tutti i marketplace</i> e <i>Sincronizzazione dei prodotti, tutti i marketplace</i>. Il marketplace principale definito in Impostazioni è sempre attivo.</p>
+<p>Per ogni marketplace aggiunto scegli il modello di spedizione delle nuove offerte (<b>Carica i modelli di spedizione da Amazon</b> mostra quelli creati in Seller Central) e se le nuove offerte riguardano tutti i prodotti o solo quelli scelti. Nella scheda prodotto, la tabella <b>Altri marketplace Amazon</b> definisce, per marketplace, se il prodotto è offerto, a quale prezzo e con quale modello di spedizione. Un prezzo vuoto significa il prezzo del marketplace principale. L'attività pianificata di sincronizzazione dei prodotti di tutti i marketplace mantiene aggiornate le offerte.</p>
 
 <!-- ───────────────────────── 9 MONEY ───────────────────────── -->
 <h1>9. Finanze</h1>

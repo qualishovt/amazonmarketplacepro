@@ -117,7 +117,7 @@ class AmazonMarketplacePro extends Module
     {
         $this->name = 'amazonmarketplacepro';
         $this->tab = 'market_place';
-        $this->version = '1.6.31';
+        $this->version = '1.6.32';
         $this->author = 'IntelliPresta';
         $this->need_instance = 1;
         $this->module_key = '90cd26f4540f01bccf36d740e046dea1';
@@ -406,7 +406,7 @@ class AmazonMarketplacePro extends Module
             'AMZPRO_BUSINESS_GROUP', 'AMZPRO_FBA_CHANNEL_CODE',
             'AMZPRO_IMAP_ENABLED', 'AMZPRO_IMAP_HOST', 'AMZPRO_IMAP_PORT',
             'AMZPRO_IMAP_USER', 'AMZPRO_IMAP_PASSWORD', 'AMZPRO_IMAP_FOLDER', 'AMZPRO_IMAP_SSL',
-            'AMZPRO_CRON_MODE', 'AMZPRO_CRON_LOCK', 'AMZPRO_RELAY_REGISTERED', 'AMZPRO_RELAY_SINCE', 'AMZPRO_ORDER_MARKETPLACES',
+            'AMZPRO_CRON_MODE', 'AMZPRO_CRON_LOCK', 'AMZPRO_RELAY_REGISTERED', 'AMZPRO_RELAY_SINCE', 'AMZPRO_ORDER_MARKETPLACES', 'AMZPRO_OFFER_OPTIONS',
             'AMZPRO_RELAY_ERROR', 'AMZPRO_RELAY_CRON_URL', 'AMZPRO_SHOP_SCHEMA',
         ];
         // deleteByName() removes the value for all shops and every shop's own.
@@ -622,6 +622,8 @@ class AmazonMarketplacePro extends Module
             'ajaxSaveMarketplace' => 'runSaveMarketplace',
             'ajaxDeleteMarketplace' => 'runDeleteMarketplace',
             'ajaxToggleMarketplace' => 'runToggleMarketplace',
+            'ajaxSaveMarketplaceTemplate' => 'runSaveMarketplaceTemplate',
+            'ajaxLoadShippingTemplates' => 'runLoadShippingTemplates',
             'ajaxImportPromotions' => 'runImportPromotions',
             'ajaxExportPromotions' => 'runExportPromotions',
             'ajaxCreatePromoCartRules' => 'runCreatePromoCartRules',
@@ -1059,6 +1061,9 @@ class AmazonMarketplacePro extends Module
             'ajax_multi_sync_products_url' => $baseUrl . '&ajaxMultiSyncProducts=1',
             'ajax_delete_marketplace_url' => $baseUrl . '&ajaxDeleteMarketplace=1',
             'ajax_toggle_marketplace_url' => $baseUrl . '&ajaxToggleMarketplace=1',
+            'ajax_save_mp_template_url' => $baseUrl . '&ajaxSaveMarketplaceTemplate=1',
+            'ajax_load_templates_url' => $baseUrl . '&ajaxLoadShippingTemplates=1',
+            'mkpro_mp_templates' => $this->knownShippingTemplates($marketplaceConfigs),
             'ajax_import_promotions_url' => $baseUrl . '&ajaxImportPromotions=1',
             'ajax_export_promotions_url' => $baseUrl . '&ajaxExportPromotions=1',
             'ajax_create_promo_cart_rules_url' => $baseUrl . '&ajaxCreatePromoCartRules=1',
@@ -3715,6 +3720,84 @@ class AmazonMarketplacePro extends Module
         return ['success' => (bool) $ok, 'error' => $mm->getLastError()];
     }
 
+    /** Save the shipping template of new offers on an added marketplace. */
+    protected function runSaveMarketplaceTemplate()
+    {
+        require_once dirname(__FILE__) . '/classes/AmazonMultiMarketplace.php';
+        $mm = new AmazonMultiMarketplace();
+        $ok = $mm->setShippingTemplate(
+            (string) Tools::getValue('mp_marketplace_id', ''),
+            (string) Tools::getValue('mp_template', '')
+        );
+
+        return ['success' => (bool) $ok, 'error' => $mm->getLastError()];
+    }
+
+    /**
+     * Ask Amazon for the shipping templates of the main and every added
+     * marketplace. Reads only.
+     */
+    protected function runLoadShippingTemplates()
+    {
+        require_once dirname(__FILE__) . '/classes/AmazonMultiMarketplace.php';
+        require_once dirname(__FILE__) . '/classes/AmazonProductTypeDefinitions.php';
+        $mm = new AmazonMultiMarketplace();
+        $ids = [$this->getMarketplaceId()];
+        foreach ($mm->getMarketplaceConfigs(true, AmzproShop::actingId()) as $config) {
+            $ids[] = $config['marketplace_id'];
+        }
+        $out = [];
+        $error = null;
+        foreach (array_unique($ids) as $id) {
+            $definitions = new AmazonProductTypeDefinitions($mm->buildClientForMarketplace($id), $id);
+            $options = $definitions->offerOptions(true, $mm->getSellerIdForMarketplace($id));
+            if ($options === null || $definitions->getLastError()) {
+                $error = $definitions->getLastError();
+            }
+            $out[$id] = $options ? array_values($options['templates']) : [];
+        }
+
+        return ['success' => $error === null, 'error' => $error, 'templates' => $out];
+    }
+
+    /** Template names already known per marketplace, for the suggestions. */
+    private function knownShippingTemplates($configs)
+    {
+        require_once dirname(__FILE__) . '/classes/AmazonProductTypeDefinitions.php';
+        $out = [];
+        foreach (is_array($configs) ? $configs : [] as $config) {
+            $out[$config['marketplace_id']] = AmazonProductTypeDefinitions::knownTemplates($config['marketplace_id']);
+        }
+
+        return $out;
+    }
+
+    /** The added marketplaces with this product's own choices, for its page. */
+    private function productTabMarketplaces($overrides)
+    {
+        require_once dirname(__FILE__) . '/classes/AmazonMultiMarketplace.php';
+        require_once dirname(__FILE__) . '/classes/AmazonProductTypeDefinitions.php';
+        require_once dirname(__FILE__) . '/classes/AmazonSpApiClient.php';
+        $out = [];
+        $mm = new AmazonMultiMarketplace();
+        foreach ($this->translateMarketplaceNames($mm->getMarketplaceConfigs(true)) as $config) {
+            $id = $config['marketplace_id'];
+            if (isset($out[$id])) {
+                continue;
+            }
+            $out[$id] = AmazonProductOverride::marketplaceSetting($overrides, $id) + [
+                'id' => $id,
+                'name' => $config['marketplace_name'],
+                'currency' => AmazonSpApiClient::currencyForMarketplace($id),
+                'default_template' => isset($config['shipping_template']) ? $config['shipping_template'] : '',
+                'new_offers_chosen' => !empty($config['new_offers_chosen']),
+                'templates' => AmazonProductTypeDefinitions::knownTemplates($id),
+            ];
+        }
+
+        return $out;
+    }
+
     protected function runDeleteMarketplace()
     {
         require_once dirname(__FILE__) . '/classes/AmazonMultiMarketplace.php';
@@ -3948,6 +4031,7 @@ class AmazonMarketplacePro extends Module
         $this->context->smarty->assign([
             'amzpro' => $overrides,
             'amzpro_profiles' => $this->productTabProfiles(),
+            'amzpro_marketplaces' => $this->productTabMarketplaces($overrides),
             'amzpro_propagatable' => AmazonProductOverride::$propagatable,
             'amzpro_combinations' => $combinations,
             'amzpro_condition_types' => ['new_new', 'used_like_new', 'used_very_good', 'used_good',
@@ -4031,8 +4115,12 @@ class AmazonMarketplacePro extends Module
             'gpsr_contact' => trim((string) Tools::getValue('amzpro_gpsr_contact', '')),
             'gift_option' => Tools::getIsset('amzpro_gift_option') ? 1 : 0,
             'gtin_exempt' => Tools::getIsset('amzpro_gtin_exempt') ? 1 : 0,
+            'gpsr_safe' => Tools::getIsset('amzpro_gpsr_safe') ? 1 : 0,
             'transparency_code' => trim((string) Tools::getValue('amzpro_transparency_code', '')),
         ];
+        if (Tools::getIsset('amzpro_mp_present')) {
+            $data['marketplace_settings'] = AmazonProductOverride::marketplaceSettingsJson(Tools::getValue('amzpro_mp'));
+        }
         // Combinations left unticked are kept off Amazon.
         if (Tools::getIsset('amzpro_combos_present')) {
             $send = array_map('intval', (array) Tools::getValue('amzpro_combo_send', []));

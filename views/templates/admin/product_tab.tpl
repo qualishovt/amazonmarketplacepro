@@ -403,7 +403,15 @@
         <label class="control-label col-lg-3">{l s='GPSR contact' mod='amazonmarketplacepro'}</label>
         <div class="col-lg-6">
             <input type="text" name="amzpro_gpsr_contact" value="{$amzpro.gpsr_contact|escape:'htmlall':'UTF-8'}" class="form-control" />
-            <p class="help-block">{l s='E-mail or URL of the responsible person. Overrides the manufacturer/supplier contact.' mod='amazonmarketplacepro'}</p>
+            <p class="help-block">{l s='The manufacturer\'s e-mail address, exactly as registered in Seller Central. Overrides the manufacturer/supplier contact.' mod='amazonmarketplacepro'}</p>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label class="control-label col-lg-3">{l s='GPSR safety attestation' mod='amazonmarketplacepro'}</label>
+        <div class="col-lg-6">
+            <label class="checkbox-inline"><input type="checkbox" name="amzpro_gpsr_safe" value="1"{if !empty($amzpro.gpsr_safe)} checked="checked"{/if} /> {l s='This product needs no warnings or safety information' mod='amazonmarketplacepro'}</label>
+            <p class="help-block">{l s='Your own statement to Amazon under the EU product safety regulation. Tick it only when the product can be used safely without warnings or instructions. Sent when the product is created on Amazon.' mod='amazonmarketplacepro'}</p>
         </div>
     </div>
 
@@ -420,6 +428,38 @@
             <input type="text" name="amzpro_transparency_code" value="{$amzpro.transparency_code|escape:'htmlall':'UTF-8'}" class="form-control" />
         </div>
     </div>
+
+    {* ── Added marketplaces ── *}
+    {if $amzpro_marketplaces}
+    <hr />
+    <input type="hidden" name="amzpro_mp_present" value="1" />
+    <div class="form-group">
+        <label class="control-label col-lg-3">{l s='Other Amazon marketplaces' mod='amazonmarketplacepro'}</label>
+        <div class="col-lg-9">
+            <table class="table" style="max-width:820px;">
+                <thead><tr><th>{l s='Marketplace' mod='amazonmarketplacepro'}</th><th>{l s='Offer here' mod='amazonmarketplacepro'}</th><th>{l s='Price' mod='amazonmarketplacepro'}</th><th>{l s='Shipping template' mod='amazonmarketplacepro'}</th></tr></thead>
+                <tbody>
+                {foreach from=$amzpro_marketplaces item=mp}
+                <tr>
+                    <td>{$mp.name|escape:'htmlall':'UTF-8'}</td>
+                    <td>
+                        <select name="amzpro_mp[{$mp.id|escape:'htmlall':'UTF-8'}][send]" class="form-control">
+                            <option value="">{if $mp.new_offers_chosen}{l s='Only if already offered there' mod='amazonmarketplacepro'}{else}{l s='Yes, like every product' mod='amazonmarketplacepro'}{/if}</option>
+                            <option value="1"{if $mp.send == 1} selected="selected"{/if}>{l s='Yes' mod='amazonmarketplacepro'}</option>
+                            <option value="0"{if $mp.send == 0} selected="selected"{/if}>{l s='No' mod='amazonmarketplacepro'}</option>
+                        </select>
+                    </td>
+                    <td><input type="text" name="amzpro_mp[{$mp.id|escape:'htmlall':'UTF-8'}][price]" value="{if $mp.price > 0}{$mp.price|string_format:'%.2f'}{/if}" class="form-control" placeholder="{$mp.currency|escape:'htmlall':'UTF-8'}" style="width:110px;" /></td>
+                    <td><input type="text" name="amzpro_mp[{$mp.id|escape:'htmlall':'UTF-8'}][template]" value="{$mp.template|escape:'htmlall':'UTF-8'}" class="form-control" list="amzpro-tpl-{$mp.id|escape:'htmlall':'UTF-8'}" placeholder="{$mp.default_template|escape:'htmlall':'UTF-8'}" />
+                        <datalist id="amzpro-tpl-{$mp.id|escape:'htmlall':'UTF-8'}">{foreach from=$mp.templates item=tplname}<option value="{$tplname|escape:'htmlall':'UTF-8'}"></option>{/foreach}</datalist></td>
+                </tr>
+                {/foreach}
+                </tbody>
+            </table>
+            <p class="help-block">{l s='Price: including VAT, in the currency of the marketplace, sent as entered. Empty = the same price as on your main marketplace. The shipping template is set when the offer is created; empty = the one chosen for the marketplace under Multi-Account.' mod='amazonmarketplacepro'}</p>
+        </div>
+    </div>
+    {/if}
 
     {* ── Propagation ── *}
     <hr />

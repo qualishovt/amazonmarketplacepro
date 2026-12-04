@@ -373,13 +373,6 @@ return array(
     'it' => 'GPSR: dai priorità a',
     'pl' => 'GPSR: nadaj priorytet',
 ),
-'GPSR responsible-person contact (e-mail or URL) sent with full listings. A per-product contact (Product Rules tab) always wins; below that, this priority decides between manufacturer and supplier contacts. The contact must already be registered in Seller Central > Account Health > Product Policy Compliance.' => array(
-    'fr' => 'Coordonnées de la personne responsable au sens du GPSR (e-mail ou URL), envoyées avec les offres complètes. Un contact défini au niveau du produit (onglet Règles par produit) l\'emporte toujours ; en dessous, cette priorité arbitre entre les contacts du fabricant et du fournisseur. Le contact doit déjà être enregistré dans Seller Central > Account Health > Product Policy Compliance.',
-    'es' => 'Contacto de la persona responsable según el GPSR (correo o URL) que se envía con los anuncios completos. Un contacto definido a nivel de producto (pestaña Reglas por producto) siempre tiene prioridad; por debajo, esta preferencia decide entre el contacto del fabricante y el del proveedor. El contacto ya debe estar registrado en Seller Central > Account Health > Product Policy Compliance.',
-    'de' => 'Kontakt der verantwortlichen Person nach GPSR (E-Mail oder URL), der mit vollständigen Angeboten gesendet wird. Ein produktbezogener Kontakt (Registerkarte Produktregeln) hat immer Vorrang; darunter entscheidet diese Priorität zwischen Hersteller- und Lieferantenkontakt. Der Kontakt muss bereits in Seller Central > Account Health > Product Policy Compliance hinterlegt sein.',
-    'it' => 'Contatto della persona responsabile ai sensi del GPSR (e-mail o URL), inviato con le inserzioni complete. Un contatto definito sul singolo prodotto (scheda Regole per prodotto) ha sempre la precedenza; al di sotto, questa priorità decide tra il contatto del produttore e quello del fornitore. Il contatto deve essere già registrato in Seller Central > Account Health > Product Policy Compliance.',
-    'pl' => 'Kontakt do osoby odpowiedzialnej w rozumieniu GPSR (e-mail lub adres URL), wysyłany z pełnymi ofertami. Kontakt ustawiony na produkcie (zakładka Reguły produktów) zawsze wygrywa; poniżej tego poziomu ten priorytet rozstrzyga między kontaktem producenta a dostawcy. Kontakt musi być już zarejestrowany w Seller Central > Account Health > Product Policy Compliance.',
-),
 'Save Defaults' => array(
     'fr' => 'Enregistrer les valeurs par défaut',
     'es' => 'Guardar los valores por defecto',
@@ -421,13 +414,6 @@ return array(
     'de' => 'Versandvorlaufzeit (Tage)',
     'it' => 'Tempo di spedizione (giorni)',
     'pl' => 'Czas realizacji wysyłki (dni)',
-),
-'GPSR e-mail or link' => array(
-    'fr' => 'E-mail ou lien GPSR',
-    'es' => 'Correo o enlace GPSR',
-    'de' => 'GPSR-E-Mail oder -Link',
-    'it' => 'E-mail o link GPSR',
-    'pl' => 'E-mail lub link GPSR',
 ),
 'Country of origin' => array(
     'fr' => 'Pays d\'origine',

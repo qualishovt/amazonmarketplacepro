@@ -395,6 +395,11 @@ class AmazonProfile
                 );
             } elseif ($spec['src'] === 'allowed' || $spec['src'] === 'fixed') {
                 $value = isset($spec['value']) ? trim((string) $spec['value']) : '';
+                // Amazon's yes/no attributes want a real boolean.
+                if ($spec['src'] === 'allowed' && ($value === 'true' || $value === 'false')) {
+                    $out[$name] = [['value' => ($value === 'true'), 'marketplace_id' => $marketplaceId]];
+                    continue;
+                }
             }
 
             if ($value === '' || $value === null) {

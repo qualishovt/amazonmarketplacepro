@@ -81,6 +81,8 @@ class AmzproShop
         'AMZPRO_CRON_MODE',
         // 1.6.30: the marketplaces the seller sells on, for the order import.
         'AMZPRO_ORDER_MARKETPLACES',
+        // 1.6.32: shipping templates and GPSR fields per marketplace.
+        'AMZPRO_OFFER_OPTIONS',
     ];
 
     /**
@@ -141,6 +143,12 @@ class AmzproShop
             'backfill' => 'default',
         ],
         'amazonmarketplacepro_marketplace_config' => [
+            'columns' => [
+                // Shipping template of new offers on this marketplace
+                'shipping_template' => 'VARCHAR(128) NOT NULL DEFAULT \'\'',
+                // 1: new offers only for products switched on for it
+                'new_offers_chosen' => 'TINYINT(1) NOT NULL DEFAULT 0',
+            ],
             'unique' => ['marketplace_id' => ['marketplace_id']],
             'keys' => [],
             'backfill' => 'default',
@@ -186,7 +194,7 @@ class AmzproShop
     ];
 
     /** The schema version ensureSchema() brings the tables to. */
-    public static $SCHEMA = '1.6.20';
+    public static $SCHEMA = '1.6.32';
 
     /** @var Context|null The module's context, handed over by its constructor */
     private static $context;

@@ -73,13 +73,6 @@ return array(
     'it' => 'Contatto GPSR',
     'pl' => 'Kontakt GPSR',
 ),
-'E-mail or URL of the responsible person. Overrides the manufacturer/supplier contact.' => array(
-    'fr' => 'E-mail ou URL de la personne responsable. Prime sur le contact du fabricant ou du fournisseur.',
-    'es' => 'Correo o URL de la persona responsable. Tiene prioridad sobre el contacto del fabricante o del proveedor.',
-    'de' => 'E-Mail oder URL der verantwortlichen Person. Überschreibt den Hersteller- bzw. Lieferantenkontakt.',
-    'it' => 'E-mail o URL della persona responsabile. Prevale sul contatto di produttore o fornitore.',
-    'pl' => 'E-mail lub adres URL osoby odpowiedzialnej. Ma pierwszeństwo przed kontaktem producenta lub dostawcy.',
-),
 'Gift options' => array(
     'fr' => 'Options cadeau',
     'es' => 'Opciones de regalo',

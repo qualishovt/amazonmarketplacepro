@@ -245,7 +245,7 @@ class AmazonMultiMarketplace
 
             return false;
         }
-        if (!in_array($field, ['sync_orders', 'sync_products', 'sync_stock', 'active'], true)) {
+        if (!in_array($field, ['sync_orders', 'sync_products', 'sync_stock', 'active', 'new_offers_chosen'], true)) {
             $this->lastError = 'Unknown setting.';
 
             return false;
@@ -254,6 +254,28 @@ class AmazonMultiMarketplace
         return Db::getInstance()->execute(
             'UPDATE `' . _DB_PREFIX_ . 'amazonmarketplacepro_marketplace_config`
              SET `' . bqSQL($field) . '` = ' . ($value ? 1 : 0) . ', `date_upd` = \'' . pSQL(date('Y-m-d H:i:s')) . '\'
+             WHERE ' . AmzproShop::sqlWhere('', AmzproShop::actingId()) . '
+               AND `marketplace_id` = \'' . pSQL($marketplaceId) . '\''
+        );
+    }
+
+    /**
+     * The shipping template of new offers on an added marketplace.
+     *
+     * @return bool
+     */
+    public function setShippingTemplate($marketplaceId, $template)
+    {
+        $shopError = AmzproShop::requireShop();
+        if ($shopError !== null) {
+            $this->lastError = $shopError;
+
+            return false;
+        }
+
+        return Db::getInstance()->execute(
+            'UPDATE `' . _DB_PREFIX_ . 'amazonmarketplacepro_marketplace_config`
+             SET `shipping_template` = \'' . pSQL(trim((string) $template)) . '\', `date_upd` = \'' . pSQL(date('Y-m-d H:i:s')) . '\'
              WHERE ' . AmzproShop::sqlWhere('', AmzproShop::actingId()) . '
                AND `marketplace_id` = \'' . pSQL($marketplaceId) . '\''
         );
