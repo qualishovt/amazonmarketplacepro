@@ -368,6 +368,11 @@ class AmazonProductSync
         if (!empty($r['ov_gpsr_safe'])) {
             $out['gpsr_safety_attestation'] = [['value' => true, 'marketplace_id' => $this->marketplaceId]];
         }
+        // The EU responsible person, by the e-mail of its record in Seller Central.
+        $responsible = trim((string) AmzproShop::get('AMZPRO_GPSR_RESPONSIBLE', $this->shopId()));
+        if ($responsible !== '' && filter_var($responsible, FILTER_VALIDATE_EMAIL)) {
+            $out['dsa_responsible_party_address'] = [['value' => $responsible, 'marketplace_id' => $this->marketplaceId]];
+        }
 
         return $allowed === null ? $out : array_intersect_key($out, array_flip($allowed));
     }
@@ -2573,7 +2578,15 @@ class AmazonProductSync
             $body = $this->buildPatchBody($r, 'quantity');
             $patches[] = $body['patches'][0];
         }
-        if (!$patches) {
+        $priceOrStock = (bool) $patches;
+        // GPSR data the live listing does not have yet goes with it.
+        $options = $this->gpsrAttributes($r) ? $this->offerOptions() : null;
+        if ($options && !empty($options['gpsr'])) {
+            foreach ($this->gpsrAttributes($r, $options['gpsr']) as $name => $value) {
+                $patches[] = ['op' => 'replace', 'path' => '/attributes/' . $name, 'value' => $value];
+            }
+        }
+        if (!$priceOrStock && !$patches) {
             return null;
         }
         $type = !empty($r['listing_product_type']) ? $r['listing_product_type']
@@ -3793,7 +3806,8 @@ class AmazonProductSync
             'fulfillment_availability', 'condition_type', 'condition_note', 'merchant_shipping_group',
             'merchant_release_date', 'skip_offer', 'child_parent_sku_relationship', 'parentage_level',
             'variation_theme', 'supplier_declared_has_product_identifier_exemption', 'gpsr_manufacturer_reference',
-            'gpsr_manufacturer_email_address', 'max_order_quantity', 'product_site_launch_date', ];
+            'gpsr_manufacturer_email_address', 'gpsr_safety_attestation', 'dsa_responsible_party_address',
+            'max_order_quantity', 'product_site_launch_date', ];
         $out = [];
         foreach ($attrs as $name => $value) {
             if (in_array($name, $perItem, true) || strpos($name, '_image_locator') !== false) {

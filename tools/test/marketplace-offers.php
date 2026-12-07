@@ -35,6 +35,7 @@ class OffersClient extends AmazonSpApiClient
             'merchant_shipping_group' => ['items' => ['properties' => ['value' => [
                 'enum' => array_keys($this->templates), 'enumNames' => array_values($this->templates), ]]]],
             'gpsr_manufacturer_reference' => [],
+            'dsa_responsible_party_address' => [],
             'gpsr_safety_attestation' => ['title' => 'GPSR', 'items' => ['properties' => ['value' => [
                 'type' => 'boolean', 'enum' => [false, true], 'enumNames' => ['Nein', 'Ja'], ]]]],
         ]]);
@@ -53,6 +54,7 @@ $mm = new AmazonMultiMarketplace();
 $had = $mm->getMarketplaceConfig($fr, $idShop);
 $keepOptions = AmzproShop::get('AMZPRO_OFFER_OPTIONS');
 $keepTemplate = AmzproShop::get('AMZPRO_SHIPPING_TEMPLATE');
+$keepResponsible = AmzproShop::get('AMZPRO_GPSR_RESPONSIBLE');
 // Products the scan collects (with an article number, not excluded).
 $collect = new ReflectionMethod("AmazonProductSync", "collectPrestashopProducts");
 $collect->setAccessible(true);
@@ -66,7 +68,7 @@ $ids = $db->executeS('SELECT ps.`id_product` FROM `' . $p . 'product_shop` ps
       AND NOT EXISTS (SELECT 1 FROM `' . $p . 'product_attribute` pa WHERE pa.`id_product` = ps.`id_product`) LIMIT 3');
 list($pYes, $pNo, $pDefault) = [(int) $ids[0]['id_product'], (int) $ids[1]['id_product'], (int) $ids[2]['id_product']];
 
-withStagedSnapshot(function () use ($db, $p, $t, $main, $fr, $idShop, $mm, $had, $keepOptions, $keepTemplate, $pYes, $pNo, $pDefault) {
+withStagedSnapshot(function () use ($db, $p, $t, $main, $fr, $idShop, $mm, $had, $keepOptions, $keepTemplate, $keepResponsible, $pYes, $pNo, $pDefault) {
     try {
         AmzproShop::set('AMZPRO_OFFER_OPTIONS', '');
         AmzproShop::set('AMZPRO_SHIPPING_TEMPLATE', '');
@@ -112,6 +114,7 @@ withStagedSnapshot(function () use ($db, $p, $t, $main, $fr, $idShop, $mm, $had,
             $row($fr, $x[0], $x[1], $x[2]);
         }
         check('only chosen: chosen + already offered, never "No"', $frSync->countPending(), 2);
+        AmzproShop::set('AMZPRO_GPSR_RESPONSIBLE', 'eu-rep@example.com');
         $client->calls = [];
         $frSync->pushToAmazon(50);
         $sent = array_keys($client->calls);
@@ -122,7 +125,11 @@ withStagedSnapshot(function () use ($db, $p, $t, $main, $fr, $idShop, $mm, $had,
         check('price in the offer', $a['purchasable_offer'][0]['our_price'][0]['schedule'][0]['value_with_tax'], 17.5);
         check('GPSR manufacturer in Amazon\'s structure', $a['gpsr_manufacturer_reference'], [['gpsr_manufacturer_email_address' => 'gpsr@example.com', 'marketplace_id' => $fr]]);
         check('GPSR attestation is a real yes', $a['gpsr_safety_attestation'][0]['value'], true);
+        check('GPSR responsible person by its e-mail', $a['dsa_responsible_party_address'], [['value' => 'eu-rep@example.com', 'marketplace_id' => $fr]]);
         check('Amazon\'s list asked once', $client->schemaCalls, 1);
+        $live = $client->calls['ZZO-DEFLIVE'];
+        $paths = array_map(function ($x) { return $x['path']; }, $live[1]['patches']);
+        check('live offer: PATCH with the responsible person besides price and stock', [$live[0], in_array('/attributes/dsa_responsible_party_address', $paths, true), in_array('/attributes/purchasable_offer', $paths, true)], ['PATCH', true, true]);
 
         $mm->setMarketplaceFlag($fr, 'new_offers_chosen', 0);
         $frSync2 = new AmazonProductSync($client, $fr, 'SELLERTEST');
@@ -184,6 +191,7 @@ withStagedSnapshot(function () use ($db, $p, $t, $main, $fr, $idShop, $mm, $had,
         }
         AmzproShop::set('AMZPRO_OFFER_OPTIONS', (string) $keepOptions);
         AmzproShop::set('AMZPRO_SHIPPING_TEMPLATE', (string) $keepTemplate);
+        AmzproShop::set('AMZPRO_GPSR_RESPONSIBLE', (string) $keepResponsible);
     }
 });
 done();

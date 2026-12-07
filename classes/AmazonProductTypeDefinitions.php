@@ -172,7 +172,8 @@ class AmazonProductTypeDefinitions
         $all = json_decode((string) AmzproShop::get('AMZPRO_OFFER_OPTIONS'), true);
         $all = is_array($all) ? $all : [];
         $cached = isset($all[$this->marketplaceId]) && is_array($all[$this->marketplaceId]) ? $all[$this->marketplaceId] : null;
-        if (!$forceRefresh && $cached && isset($cached['at']) && time() - (int) $cached['at'] < 86400) {
+        // Lists kept before 1.6.33 do not know the responsible person field.
+        if (!$forceRefresh && $cached && isset($cached['at'], $cached['v']) && time() - (int) $cached['at'] < 86400) {
             return $cached;
         }
 
@@ -190,9 +191,10 @@ class AmazonProductTypeDefinitions
         }
         $options = [
             'at' => time(),
+            'v' => 2,
             'templates' => $templates,
             'gpsr' => array_values(array_intersect(
-                ['gpsr_manufacturer_reference', 'gpsr_safety_attestation'],
+                ['gpsr_manufacturer_reference', 'gpsr_safety_attestation', 'dsa_responsible_party_address'],
                 array_keys($properties)
             )),
         ];

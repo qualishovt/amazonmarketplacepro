@@ -555,6 +555,8 @@ $_MODULE['<{amazonmarketplacepro}prestashop>configure_79f136f62d98c34a5fb85747b9
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_33ca55d6ba9045407150e764c2bdb52c'] = 'Versandvorlaufzeit beziehen von';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_ca9096bf8441bb2bd04eeac0f97ce82d'] = 'GPSR: Vorrang geben';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_62838b6125f3758a6b9a5933b663daf2'] = 'E-Mail-Adresse des Herstellers, die mit neuen Angeboten gesendet wird (GPSR). Eine Adresse am Produkt (Reiter Produktregeln) hat immer Vorrang; darunter entscheidet diese Priorität zwischen Hersteller und Lieferant. Sie muss genau der Adresse entsprechen, die in Seller Central > Account-Zustand > Einhaltung der Produktrichtlinien hinterlegt ist.';
+$_MODULE['<{amazonmarketplacepro}prestashop>configure_85a4114858b57f0c5ad574f1fc278d2a'] = 'GPSR: E-Mail der verantwortlichen Person';
+$_MODULE['<{amazonmarketplacepro}prestashop>configure_c6427f81ce2fcd071f410009f5fa7e88'] = 'E-Mail-Adresse Ihrer verantwortlichen Person in der EU, genau wie in ihrem Datensatz in Seller Central. Wird mit jedem Angebot gesendet, damit Amazon den Datensatz zuordnet. Leer lassen, um nichts zu senden.';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_9f9b5a4bb0242fecc63a038e19075ba4'] = 'Standardwerte speichern';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_d16b86c93612d89eafeddcf0bfb066a2'] = 'Kategorieregeln';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_70b6af3d96b4ae8c327ee6f7ef25521d'] = 'Herstellerregeln';

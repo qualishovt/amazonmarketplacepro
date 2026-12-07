@@ -2196,6 +2196,13 @@
                     <p class="help-block">{l s='E-mail address of the manufacturer, sent with new listings (GPSR). A per-product address (Product Rules tab) always wins; below that, this priority decides between manufacturer and supplier. It must be exactly the address registered in Seller Central > Account Health > Product Policy Compliance.' mod='amazonmarketplacepro'}</p>
                 </div>
             </div>
+            <div class="form-group">
+                <label class="control-label col-lg-3">{l s='GPSR: responsible person e-mail' mod='amazonmarketplacepro'}</label>
+                <div class="col-lg-6">
+                    <input type="email" name="mkpro_gpsr_responsible" value="{$mkpro_gpsr_responsible|escape:'htmlall':'UTF-8'}" class="form-control" style="max-width:350px;" />
+                    <p class="help-block">{l s='E-mail address of your responsible person in the EU, exactly as in its record in Seller Central. Sent with every listing so that Amazon links the record. Leave empty to send nothing.' mod='amazonmarketplacepro'}</p>
+                </div>
+            </div>
             <div class="panel-footer">
                 <button type="submit" name="submitMkproSettings" class="btn btn-default pull-right">
                     <i class="process-icon-save"></i> {l s='Save Defaults' mod='amazonmarketplacepro'}

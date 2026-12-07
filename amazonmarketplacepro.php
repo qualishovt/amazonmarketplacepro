@@ -117,7 +117,7 @@ class AmazonMarketplacePro extends Module
     {
         $this->name = 'amazonmarketplacepro';
         $this->tab = 'market_place';
-        $this->version = '1.6.32';
+        $this->version = '1.6.33';
         $this->author = 'IntelliPresta';
         $this->need_instance = 1;
         $this->module_key = '90cd26f4540f01bccf36d740e046dea1';
@@ -385,7 +385,7 @@ class AmazonMarketplacePro extends Module
             'AMZPRO_SKU_PREFIX', 'AMZPRO_SKU_SOURCE', 'AMZPRO_PRICE_MIN', 'AMZPRO_PRICE_MAX',
             'AMZPRO_QTY_MIN', 'AMZPRO_USE_SPECIFIC_PRICES', 'AMZPRO_SPECIFIC_PRICE_GROUP',
             'AMZPRO_REPORT_EMAIL', 'AMZPRO_DEFAULT_MARKUP', 'AMZPRO_MARKUP_SOURCES',
-            'AMZPRO_DEFAULT_DELAY', 'AMZPRO_DELAY_SOURCES', 'AMZPRO_GPSR_PRIORITY',
+            'AMZPRO_DEFAULT_DELAY', 'AMZPRO_DELAY_SOURCES', 'AMZPRO_GPSR_PRIORITY', 'AMZPRO_GPSR_RESPONSIBLE',
             'AMZPRO_SYNC_MODE', 'AMZPRO_EXISTING_LISTINGS', 'AMZPRO_FORCE_ZERO_QTY', 'AMZPRO_ONLY_WITH_ASIN',
             'AMZPRO_EXPORT_LIMIT', 'AMZPRO_EAN_AS', 'AMZPRO_DELTA_HOURS',
             'AMZPRO_COND_NOTE_USED', 'AMZPRO_COND_NOTE_REFURB', 'AMZPRO_QUEUE_TTL_DAYS',
@@ -936,6 +936,7 @@ class AmazonMarketplacePro extends Module
             'mkpro_markup_sources' => explode(',', (string) AmzproShop::get('AMZPRO_MARKUP_SOURCES')),
             'mkpro_delay_sources' => explode(',', (string) AmzproShop::get('AMZPRO_DELAY_SOURCES')),
             'mkpro_gpsr_priority' => AmzproShop::get('AMZPRO_GPSR_PRIORITY'),
+            'mkpro_gpsr_responsible' => (string) AmzproShop::get('AMZPRO_GPSR_RESPONSIBLE'),
 
             // Sync options
             'mkpro_sync_mode' => AmzproShop::get('AMZPRO_SYNC_MODE'),
@@ -1180,6 +1181,7 @@ class AmazonMarketplacePro extends Module
             'AMZPRO_DEFAULT_MARKUP' => 'mkpro_default_markup',
             'AMZPRO_DEFAULT_DELAY' => 'mkpro_default_delay',
             'AMZPRO_GPSR_PRIORITY' => 'mkpro_gpsr_priority',
+            'AMZPRO_GPSR_RESPONSIBLE' => 'mkpro_gpsr_responsible',
             'AMZPRO_SYNC_MODE' => 'mkpro_sync_mode',
             'AMZPRO_EXISTING_LISTINGS' => 'mkpro_existing_listings',
             'AMZPRO_FORCE_ZERO_QTY' => 'mkpro_force_zero_qty',
