@@ -377,6 +377,9 @@ try {
     check($s === array('firstname' => 'Amazon', 'lastname' => 'Buyer'), 'empty name -> placeholders', $s);
     $s = AmazonOrderCreator::splitFullName('Madonna');
     check($s === array('firstname' => 'Madonna', 'lastname' => 'Buyer'), 'one word -> placeholder last name', $s);
+    check(AmazonOrderCreator::buyerFullName('Chiara', 'chiara zago') === 'Chiara zago', 'first name only: last name from the recipient with that first name');
+    check(AmazonOrderCreator::buyerFullName('Chiara', 'Marco Zago') === 'Chiara', 'another recipient (a gift): nothing taken from them');
+    check(AmazonOrderCreator::buyerFullName('Anna Schmidt', 'Anna Meier') === 'Anna Schmidt', 'a full buyer name is kept');
     $s = AmazonOrderCreator::splitFullName('Anne-Marie 3rd');
     check($s === array('firstname' => 'Anne-Marie', 'lastname' => 'rd'), 'digits removed, as Validate::isName requires', $s);
     $s = AmazonOrderCreator::splitFullName("O'Brien Seán");
@@ -411,7 +414,7 @@ try {
             'recipient-name' => "Zoë \xF0\x9F\x98\x80 Ångström-Łukasiewicz", 'ship-address-1' => 'Hauptstr. 1 @ Hinterhof!',
             'ship-city' => 'Berlin', 'ship-postal-code' => '80331 ', 'ship-country' => 'DE',
             'ship-phone-number' => "+49 (89) 123/456 \xF0\x9F\x98\x80")),
-        $line(array('order-id' => $ids['C'], 'sku' => 'S4', 'buyer-name' => 'Carl Test', 'recipient-name' => 'Carl Test',
+        $line(array('order-id' => $ids['C'], 'sku' => 'S4', 'buyer-name' => 'carl', 'recipient-name' => 'carl Test',
             'ship-address-1' => 'Report Road 9', 'ship-city' => 'Berlin', 'ship-postal-code' => '10115', 'ship-country' => 'DE')),
         $line(array('order-id' => $ids['D'], 'sku' => 'S5', 'buyer-name' => 'Dora Purged', 'recipient-name' => 'Dora Purged',
             'ship-address-1' => 'Gone Lane 1', 'ship-city' => 'Berlin', 'ship-postal-code' => '10115', 'ship-country' => 'DE')),
@@ -479,6 +482,9 @@ try {
     check($aB->address1 === AmazonOrderCreator::$PLACEHOLDER_ADDRESS1 && $aB->firstname === 'Amazon'
         && $aB->phone === AmazonOrderCreator::$PLACEHOLDER_PHONE, 'B starts with the placeholder address');
 
+    // C's customer was made from the first name alone, as Amazon often sends it.
+    $db->execute("UPDATE `{$p}customer` SET `firstname` = 'Carl' WHERE `id_customer` = " . (int) (new Order($idOrderC))->id_customer);
+
     // The merchant corrects C by hand before the report arrives.
     $oC = new Order($idOrderC);
     $aC = new Address((int) $oC->id_address_delivery);
@@ -513,6 +519,9 @@ try {
     check($rowB['firstname'] === 'Jürgen' && $rowB['lastname'] === 'Müller', 'B customer row: the buyer, not the recipient', $rowB);
     $cB = new Customer((int) $oB->id_customer);
     check($cB->firstname === 'Jürgen', 'B customer object: no stale copy left in the object cache', $cB->firstname);
+
+    $rowC = $db->getRow("SELECT `firstname`, `lastname` FROM `{$p}customer` WHERE `id_customer` = " . (int) $oC->id_customer);
+    check($rowC['firstname'] === 'Carl' && $rowC['lastname'] === 'Test', 'C customer: first name kept, last name from the recipient', $rowC);
 
     $aC = new Address((int) $oC->id_address_delivery);
     check($aC->address1 === 'Merchant Street 5' && $aC->firstname === 'Amazon', 'C address: the edited address is left alone entirely');

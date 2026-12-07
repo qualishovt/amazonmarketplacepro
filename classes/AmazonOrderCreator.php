@@ -461,7 +461,7 @@ class AmazonOrderCreator
         }
         $customer = $this->findOrCreateCustomer(
             $buyerEmail,
-            $stagedOrder['buyer_name'],
+            self::buyerFullName($stagedOrder['buyer_name'], isset($stagedOrder['ship_name']) ? $stagedOrder['ship_name'] : ''),
             $env,
             $idLang,
             self::customerGroupFor($stagedOrder, $env)
@@ -1389,6 +1389,36 @@ class AmazonOrderCreator
         }
 
         return $changed;
+    }
+
+    /**
+     * The buyer's full name. Amazon often gives only the first name; when the
+     * recipient has the same first name, the recipient's full name is used.
+     *
+     * @param string $buyerName
+     * @param string $recipientName
+     *
+     * @return string
+     */
+    public static function buyerFullName($buyerName, $recipientName)
+    {
+        $buyer = trim(preg_replace('/\s+/u', ' ', (string) $buyerName));
+        $recipient = trim(preg_replace('/\s+/u', ' ', (string) $recipientName));
+        if ($recipient === '' || strpos($recipient, ' ') === false) {
+            return $buyer;
+        }
+        if ($buyer === '') {
+            return $buyer;
+        }
+        if (strpos($buyer, ' ') === false) {
+            $first = explode(' ', $recipient, 2);
+            if (Tools::strtolower($first[0]) === Tools::strtolower($buyer)) {
+                // The first name as Amazon wrote it, the last name from the recipient.
+                return $buyer . ' ' . $first[1];
+            }
+        }
+
+        return $buyer;
     }
 
     /**

@@ -349,7 +349,7 @@ class AmazonOrderReportImporter
             }
         }
 
-        if ($this->fillCustomer((int) $order->id_customer, $clean['buyer_name'])) {
+        if ($this->fillCustomer((int) $order->id_customer, $clean['buyer_name'], $recipient)) {
             ++$result['customers'];
         }
 
@@ -434,26 +434,53 @@ class AmazonOrderReportImporter
      *
      * @return bool Whether the name was replaced
      */
-    private function fillCustomer($idCustomer, $buyerName)
+    private function fillCustomer($idCustomer, $buyerName, $recipient = '')
     {
-        if ($idCustomer <= 0 || $buyerName === '') {
+        if ($idCustomer <= 0) {
             return false;
         }
-        $parts = AmazonOrderCreator::splitFullName($buyerName);
-        if ($parts['firstname'] === AmazonOrderCreator::$PLACEHOLDER_FIRSTNAME
-            && $parts['lastname'] === AmazonOrderCreator::$PLACEHOLDER_LASTNAME
-        ) {
+        $db = Db::getInstance();
+        $current = $db->getRow('SELECT `firstname`, `lastname` FROM `' . _DB_PREFIX_ . 'customer`
+            WHERE `id_customer` = ' . (int) $idCustomer);
+        if (!$current || $current['lastname'] !== AmazonOrderCreator::$PLACEHOLDER_LASTNAME) {
             return false;
+        }
+        // A customer made from the first name alone keeps it and gets the
+        // last name from the report's buyer, or from a recipient with the
+        // same first name.
+        $known = $current['firstname'] !== AmazonOrderCreator::$PLACEHOLDER_FIRSTNAME ? $current['firstname'] : '';
+        if ($known === '') {
+            if ($buyerName === '') {
+                return false;
+            }
+            $parts = AmazonOrderCreator::splitFullName(AmazonOrderCreator::buyerFullName($buyerName, $recipient));
+            if ($parts['firstname'] === AmazonOrderCreator::$PLACEHOLDER_FIRSTNAME
+                && $parts['lastname'] === AmazonOrderCreator::$PLACEHOLDER_LASTNAME
+            ) {
+                return false;
+            }
+        } else {
+            $parts = AmazonOrderCreator::splitFullName(
+                AmazonOrderCreator::buyerFullName($buyerName !== '' ? $buyerName : $known, $recipient)
+            );
+            if (Tools::strtolower($parts['firstname']) !== Tools::strtolower($known)) {
+                $parts = AmazonOrderCreator::splitFullName(AmazonOrderCreator::buyerFullName($known, $recipient));
+            }
+            if ($parts['lastname'] === AmazonOrderCreator::$PLACEHOLDER_LASTNAME
+                || Tools::strtolower($parts['firstname']) !== Tools::strtolower($known)
+            ) {
+                return false;
+            }
+            $parts['firstname'] = $known;
         }
 
-        $db = Db::getInstance();
         $ok = $db->execute(
             'UPDATE `' . _DB_PREFIX_ . 'customer`
              SET `firstname` = \'' . pSQL($parts['firstname']) . '\',
                  `lastname` = \'' . pSQL($parts['lastname']) . '\',
                  `date_upd` = \'' . pSQL(date('Y-m-d H:i:s')) . '\'
              WHERE `id_customer` = ' . (int) $idCustomer . '
-               AND `firstname` = \'' . pSQL(AmazonOrderCreator::$PLACEHOLDER_FIRSTNAME) . '\'
+               AND `firstname` = \'' . pSQL($current['firstname']) . '\'
                AND `lastname` = \'' . pSQL(AmazonOrderCreator::$PLACEHOLDER_LASTNAME) . '\''
         );
 
