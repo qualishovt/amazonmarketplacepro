@@ -153,7 +153,7 @@ None of them stores Amazon Information. The module itself runs on each merchant'
 ### 27. Endpoint Security: Endpoint Device Protection Controls (High)
 **Tick:** full disk encryption ⚠; local admin restricted ⚠; screen lock (15 min).
 **Answer:** One workstation (Windows 11 Home). Disk encryption: ⚠ check under Settings > Privacy & security > Device encryption. The screen turns off after 15 minutes on power and 10 on battery, and a sign-in is required on wake ⚠. USB media is not used for Amazon Information.
-**Evidence:** screenshots listed in the task ⚠. Problem to fix first: the PC has a second administrator account ("Aynura"). Either remove its admin rights or explain that the account is someone else's and holds no access to our systems.
+**Evidence:** screenshots listed in the task ⚠. Done 9 Dec 2026: the second local account (a family member's) was removed from Administrators; the founder's account is the only admin. Disk encryption was OFF on 9 Dec 2026 (manage-bde: Fully Decrypted) ⚠ turn on Device encryption, then tick it.
 
 ### 28. Endpoint Security: Malware Protection (Medium)
 **Tick:** anti-virus with automatic updates; cloud-native infrastructure protection (Imunify360 on the server); automatic quarantine; users cannot disable protection (tamper protection).
