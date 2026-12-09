@@ -1,0 +1,107 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>IntelliPresta network architecture v1.0</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;margin:12mm;color:#111}
+h1{font-size:16pt;margin:0 0 2px}
+.meta{font-size:9pt;color:#444;margin-bottom:8px}
+svg text{font-family:Segoe UI,Arial,sans-serif}
+.legend{font-size:8.5pt;margin-top:6px;line-height:1.4}
+@page{size:A4 landscape;margin:8mm}
+</style>
+<h1>IntelliPresta - network architecture and Amazon Information flow</h1>
+<div class="meta">Version 1.0 · 9 December 2026 · Owner: Tehran Alishov (founder) · Scope: Amazon Marketplace Pro, OAuth relay, administration</div>
+<svg viewBox="0 0 1100 560" width="100%" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#333"/></marker>
+</defs>
+<!-- zones -->
+<rect x="10" y="30" width="330" height="300" rx="8" fill="#eef5ff" stroke="#4a7bd0" stroke-dasharray="6 4"/>
+<text x="20" y="50" font-size="13" font-weight="700" fill="#2a5aa8">MERCHANT ZONE (merchant's own hosting)</text>
+<rect x="385" y="30" width="330" height="300" rx="8" fill="#fff6e8" stroke="#d08a2a" stroke-dasharray="6 4"/>
+<text x="395" y="50" font-size="13" font-weight="700" fill="#a8650f">INTELLIPRESTA - shared hosting (A2 Hosting)</text>
+<rect x="760" y="30" width="330" height="300" rx="8" fill="#f0f0f0" stroke="#777" stroke-dasharray="6 4"/>
+<text x="770" y="50" font-size="13" font-weight="700" fill="#444">AMAZON</text>
+<rect x="385" y="370" width="330" height="175" rx="8" fill="#eefaf0" stroke="#3a9a4f" stroke-dasharray="6 4"/>
+<text x="395" y="390" font-size="13" font-weight="700" fill="#2b7a3c">ADMINISTRATION (founder only)</text>
+
+<!-- merchant -->
+<rect x="30" y="70" width="290" height="150" rx="6" fill="#fff" stroke="#4a7bd0"/>
+<text x="45" y="92" font-size="12.5" font-weight="700">PrestaShop + Amazon Marketplace Pro</text>
+<text x="45" y="112" font-size="11">Database: products, orders, buyer PII</text>
+<text x="45" y="128" font-size="11">(stored here only; PII purged 30 days</text>
+<text x="45" y="144" font-size="11">after order completion)</text>
+<text x="45" y="164" font-size="11">Refresh token in merchant's config</text>
+<text x="45" y="184" font-size="11">Back office: merchant staff;</text>
+<text x="45" y="200" font-size="11">support account only on request</text>
+<rect x="30" y="240" width="290" height="70" rx="6" fill="#fff" stroke="#4a7bd0"/>
+<text x="45" y="262" font-size="11.5" font-weight="700">Merchant's own controls</text>
+<text x="45" y="280" font-size="11">Hosting firewall/WAF, TLS certificate,</text>
+<text x="45" y="296" font-size="11">PrestaShop updates (merchant = controller)</text>
+
+<!-- relay -->
+<rect x="400" y="70" width="300" height="70" rx="6" fill="#fff" stroke="#d08a2a"/>
+<text x="415" y="90" font-size="11.5" font-weight="700">Perimeter (provider-operated)</text>
+<text x="415" y="108" font-size="11">CSF firewall · ModSecurity WAF · Imunify360</text>
+<text x="415" y="124" font-size="11">IDS/IPS + anti-malware · TLS termination</text>
+<rect x="400" y="155" width="300" height="160" rx="6" fill="#fff" stroke="#d08a2a"/>
+<text x="415" y="175" font-size="12" font-weight="700">OAuth relay  intellipresta.com/spapi/</text>
+<text x="415" y="194" font-size="11">login.php · callback.php · token.php</text>
+<text x="415" y="210" font-size="11">schedule.php (optional scheduler)</text>
+<text x="415" y="230" font-size="11">No database · no Amazon Information stored</text>
+<text x="415" y="246" font-size="11">LWA client secret: AES-256 + HMAC at rest,</text>
+<text x="415" y="262" font-size="11">key outside web root (0600)</text>
+<text x="415" y="282" font-size="11">Logs: 12 months, no PII, reviewed 2-weekly</text>
+<text x="415" y="300" font-size="11">CageFS tenant isolation · JetBackup daily</text>
+
+<!-- amazon -->
+<rect x="780" y="80" width="290" height="70" rx="6" fill="#fff" stroke="#777"/>
+<text x="795" y="105" font-size="12" font-weight="700">Login with Amazon (LWA)</text>
+<text x="795" y="125" font-size="11">Consent page · token endpoint</text>
+<rect x="780" y="190" width="290" height="80" rx="6" fill="#fff" stroke="#777"/>
+<text x="795" y="215" font-size="12" font-weight="700">Selling Partner API</text>
+<text x="795" y="235" font-size="11">Listings, Orders, Feeds, Reports,</text>
+<text x="795" y="251" font-size="11">Messaging, Shipping</text>
+
+<!-- admin -->
+<rect x="400" y="405" width="140" height="125" rx="6" fill="#fff" stroke="#3a9a4f"/>
+<text x="410" y="425" font-size="11.5" font-weight="700">Workstation</text>
+<text x="410" y="443" font-size="10.5">Windows 11, disk</text>
+<text x="410" y="458" font-size="10.5">encrypted (TPM),</text>
+<text x="410" y="473" font-size="10.5">Defender, auto-lock</text>
+<text x="410" y="488" font-size="10.5">No Amazon Info</text>
+<text x="410" y="503" font-size="10.5">stored; synthetic</text>
+<text x="410" y="518" font-size="10.5">test data only</text>
+<rect x="560" y="405" width="140" height="125" rx="6" fill="#fff" stroke="#3a9a4f"/>
+<text x="570" y="425" font-size="11.5" font-weight="700">SaaS (2FA)</text>
+<text x="570" y="443" font-size="10.5">GitHub: source code</text>
+<text x="570" y="458" font-size="10.5">Password manager</text>
+<text x="570" y="473" font-size="10.5">Google mail</text>
+<text x="570" y="488" font-size="10.5">Solution Provider</text>
+<text x="570" y="503" font-size="10.5">Portal / Seller Central</text>
+
+<!-- flows -->
+<polyline points="320,205 352,350 745,350 800,273" fill="none" stroke="#c0392b" stroke-width="2.5" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="470" y="352" font-size="0"> </text>
+<rect x="335" y="5" width="0" height="0"/>
+<text x="560" y="178" font-size="0"> </text>
+<line x1="320" y1="170" x2="398" y2="200" stroke="#2a5aa8" stroke-width="2" marker-end="url(#a)" marker-start="url(#a)"/>
+<line x1="700" y1="200" x2="778" y2="125" stroke="#2a5aa8" stroke-width="2" marker-end="url(#a)" marker-start="url(#a)"/>
+<line x1="470" y1="403" x2="520" y2="317" stroke="#3a9a4f" stroke-width="2" marker-end="url(#a)"/>
+<path d="M400,470 C250,470 200,400 175,312" fill="none" stroke="#3a9a4f" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<!-- labels -->
+<rect x="560" y="440" width="0" height="0"/>
+<circle cx="560" cy="350" r="11" fill="#c0392b"/><text x="556" y="354" font-size="11" fill="#fff" font-weight="700">1</text>
+<circle cx="350" cy="180" r="11" fill="#2a5aa8"/><text x="346" y="184" font-size="11" fill="#fff" font-weight="700">2</text>
+<circle cx="740" cy="160" r="11" fill="#2a5aa8"/><text x="736" y="164" font-size="11" fill="#fff" font-weight="700">3</text>
+<circle cx="497" cy="362" r="11" fill="#3a9a4f"/><text x="493" y="366" font-size="11" fill="#fff" font-weight="700">4</text>
+<circle cx="225" cy="440" r="11" fill="#3a9a4f"/><text x="221" y="444" font-size="11" fill="#fff" font-weight="700">5</text>
+</svg>
+<div class="legend">
+<b>1</b> Merchant server ⇄ SP-API, HTTPS (TLS 1.2+): all Amazon Information (listings, orders, buyer PII). Stored only in the merchant's database. Never passes through IntelliPresta.<br>
+<b>2</b> Merchant server ⇄ relay, HTTPS: authorisation start, callback, refresh token in POST body → access token returned. Not logged, not stored.<br>
+<b>3</b> Relay ⇄ LWA, HTTPS: code / refresh-token exchange with the encrypted client secret. Only public endpoints: the four relay URLs above.<br>
+<b>4</b> Administration: cPanel over HTTPS with 2FA; SSH with the founder's 4096-bit RSA key only. Deployment over HTTPS.<br>
+<b>5</b> Support (only when a merchant asks): browser on the workstation → merchant's back office over HTTPS, merchant-issued account switched off afterwards. Nothing copied.<br>
+No third party or subcontractor connects to any component. Encryption points: TLS on every arrow; at rest on the relay (client secret) and on the workstation disk. Public zone: the relay endpoints. Private: secret/key files outside the web root, logs (0600).
+</div>
