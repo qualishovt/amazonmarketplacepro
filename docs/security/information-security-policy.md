@@ -165,13 +165,18 @@ Covered in `sp-api-security-controls.md` section 5:
 - **Workstation:**
   - Microsoft Defender, with real-time protection, automatic updates and tamper
     protection on;
-  - the screen locks after 15 minutes at most;
+  - a password-protected screen saver locks the screen after 10 minutes;
   - Windows updates install automatically.
 - **Hosting:** Imunify360 real-time malware scanning, with ClamAV on demand.
 
 ## 13. Mobile devices, BYOD and removable media
 
-- Amazon Information is not accessed from personal mobile devices.
+- Merchant back offices, Seller Central and the Solution Provider Portal are
+  opened only on the encrypted workstation, never on a phone.
+- The founder's phone receives e-mail, so merchant messages can be read there.
+  Replies are written on the workstation. A message or screenshot containing
+  buyer details is deleted after reading. The phone has device encryption, a
+  passcode and screen lock, and the mail account has 2-Step Verification.
 - Amazon Information is not copied to USB drives or other removable media.
 - The developer workstation holds no Amazon Information. Development uses
   synthetic data only.

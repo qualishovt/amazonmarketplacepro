@@ -172,7 +172,7 @@ None of them stores Amazon Information. The module itself runs on each merchant'
 
 ### 31. Incident Response Plan (High)
 **Tick:** all eight.
-**IMPOC:** Tehran Alishov, tehran.alishov@gmail.com, Founder, ⚠ phone.
+**IMPOC:** Tehran Alishov, tehran.alishov@gmail.com, Founder, +994 50 427 25 88.
 **Answer:** Our plan covers detection, containment (rotate the LWA secret, revoke authorisations), assessment, notification to security@amazon.com within 24 hours of detection, notification of merchants, remediation and recording. Evidence is kept with timestamps and its chain of custody. The plan is reviewed every 6 months (last 1 Sep 2026, next 1 Mar 2027) and after major changes.
 **Evidence:** `incident-response.md`.
 
@@ -247,3 +247,7 @@ None of them stores Amazon Information. The module itself runs on each merchant'
 **Tick:** Yes. At least monthly. Critical ≤ 7 days, high ≤ 30 days.
 **Answer:** OWASP ZAP scans the website and relay every 30 days. The latest was 3 December 2026: 0 failures, 5 low-risk warnings triaged. The register and the deadlines are in our vulnerability management document.
 **Evidence:** `scans/2026-12-03/`, `vulnerability-management.md`. Note: the scan must be dated within 30 days of submission, so submit before 2 January or scan again.
+
+
+---
+Portal status 9 Dec 2026: all 46 responses entered (the portal text is authoritative where it differs from the drafts above, e.g. BYOD is "Partially", screen lock is a 10-minute password-protected screen saver). Evidence uploaded to 45 tasks.
