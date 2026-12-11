@@ -344,6 +344,10 @@ class AmazonOrderReportImporter
             $outcome = $this->fillAddress($idAddress, $clean, $recipient);
             if ($outcome === 'filled') {
                 ++$result['addresses'];
+            } elseif ($outcome === 'renamed') {
+                // The name was filled; the street already there was kept.
+                ++$result['addresses'];
+                ++$result['kept'];
             } elseif ($outcome === 'kept') {
                 ++$result['kept'];
             }
@@ -359,7 +363,8 @@ class AmazonOrderReportImporter
     /**
      * Fill one PrestaShop address, if it still carries the placeholder street.
      *
-     * @return string 'filled', 'kept' (someone filled or edited it already),
+     * @return string 'filled', 'renamed' (only the placeholder name replaced),
+     *                'kept' (someone filled or edited it already),
      *                'unchanged' (nothing to fill it with), 'missing' or 'failed'
      */
     private function fillAddress($idAddress, array $clean, $recipient)
@@ -369,26 +374,37 @@ class AmazonOrderReportImporter
             return 'missing';
         }
 
+        $renamed = $this->fillAddressName($address, $recipient);
+
         $street = trim((string) $address->address1);
         if ($street !== '' && $street !== AmazonOrderCreator::$PLACEHOLDER_ADDRESS1) {
+            // A real street - from the API, or typed by the merchant - stays.
+            // A placeholder name never came from anyone, so it is replaced.
+            if ($renamed) {
+                try {
+                    return $address->update() ? 'renamed' : 'failed';
+                } catch (Exception $e) {
+                    return 'failed';
+                }
+            }
+
             return $clean['address1'] !== '' ? 'kept' : 'unchanged';
         }
         if ($clean['address1'] === '') {
+            if ($renamed) {
+                try {
+                    return $address->update() ? 'renamed' : 'failed';
+                } catch (Exception $e) {
+                    return 'failed';
+                }
+            }
+
             return 'unchanged';
         }
 
         $address->address1 = $clean['address1'];
         if ($clean['address2'] !== '') {
             $address->address2 = $clean['address2'];
-        }
-
-        if ($address->firstname === AmazonOrderCreator::$PLACEHOLDER_FIRSTNAME
-            && $address->lastname === AmazonOrderCreator::$PLACEHOLDER_LASTNAME
-            && $recipient !== ''
-        ) {
-            $parts = AmazonOrderCreator::splitFullName($recipient);
-            $address->firstname = $parts['firstname'];
-            $address->lastname = $parts['lastname'];
         }
 
         $placeholders = [
@@ -424,6 +440,43 @@ class AmazonOrderReportImporter
         } catch (Exception $e) {
             return 'failed';
         }
+    }
+
+    /**
+     * Put the recipient's name on an address that still has the placeholder
+     * last name. Only the object is changed; the caller saves it.
+     *
+     * The first name the address already has is kept when the recipient is
+     * that person ("Fabio Buyer" + recipient "Rossi Fabio" -> "Fabio Rossi").
+     * Otherwise the address takes the recipient's name: the parcel goes to
+     * them, and for a gift that is not the buyer.
+     *
+     * @return bool Whether the name was changed
+     */
+    private function fillAddressName(Address $address, $recipient)
+    {
+        $recipient = trim((string) $recipient);
+        if ($address->lastname !== AmazonOrderCreator::$PLACEHOLDER_LASTNAME
+            || $recipient === '' || strpos($recipient, ' ') === false
+        ) {
+            return false;
+        }
+        $first = trim((string) $address->firstname);
+        if ($first !== '' && $first !== AmazonOrderCreator::$PLACEHOLDER_FIRSTNAME) {
+            $parts = AmazonOrderCreator::splitFullName(AmazonOrderCreator::buyerFullName($first, $recipient));
+            if ($parts['lastname'] === AmazonOrderCreator::$PLACEHOLDER_LASTNAME) {
+                $parts = AmazonOrderCreator::splitFullName($recipient);
+            }
+        } else {
+            $parts = AmazonOrderCreator::splitFullName($recipient);
+        }
+        if ($parts['lastname'] === AmazonOrderCreator::$PLACEHOLDER_LASTNAME) {
+            return false;
+        }
+        $address->firstname = $parts['firstname'];
+        $address->lastname = $parts['lastname'];
+
+        return true;
     }
 
     /**

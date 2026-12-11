@@ -1416,6 +1416,11 @@ class AmazonOrderCreator
                 // The first name as Amazon wrote it, the last name from the recipient.
                 return $buyer . ' ' . $first[1];
             }
+            // Written surname first, as Italian orders often are: "Rossi Fabio".
+            $pos = strrpos($recipient, ' ');
+            if (Tools::strtolower(substr($recipient, $pos + 1)) === Tools::strtolower($buyer)) {
+                return $buyer . ' ' . substr($recipient, 0, $pos);
+            }
         }
 
         return $buyer;

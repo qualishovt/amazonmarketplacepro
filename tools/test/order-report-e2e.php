@@ -58,6 +58,7 @@ $ids = array(
     'C' => '999-0000001-0000003', // PrestaShop order whose address the merchant edited
     'D' => '999-0000001-0000004', // buyer data already purged
     'E' => '999-0000001-0000005', // in the report, never imported
+    'F' => '999-0000001-0000006', // street from the API, name "Fabio Buyer"; recipient written surname first
 );
 
 function check($ok, $label, $got = null)
@@ -380,6 +381,8 @@ try {
     check(AmazonOrderCreator::buyerFullName('Chiara', 'chiara zago') === 'Chiara zago', 'first name only: last name from the recipient with that first name');
     check(AmazonOrderCreator::buyerFullName('Chiara', 'Marco Zago') === 'Chiara', 'another recipient (a gift): nothing taken from them');
     check(AmazonOrderCreator::buyerFullName('Anna Schmidt', 'Anna Meier') === 'Anna Schmidt', 'a full buyer name is kept');
+    check(AmazonOrderCreator::buyerFullName('Fabio', 'Rossi Fabio') === 'Fabio Rossi', 'recipient written surname first: last name found all the same');
+    check(AmazonOrderCreator::buyerFullName('Fabio', 'De Luca Fabio') === 'Fabio De Luca', 'surname first with a two-word surname');
     $s = AmazonOrderCreator::splitFullName('Anne-Marie 3rd');
     check($s === array('firstname' => 'Anne-Marie', 'lastname' => 'rd'), 'digits removed, as Validate::isName requires', $s);
     $s = AmazonOrderCreator::splitFullName("O'Brien Seán");
@@ -418,6 +421,8 @@ try {
             'ship-address-1' => 'Report Road 9', 'ship-city' => 'Berlin', 'ship-postal-code' => '10115', 'ship-country' => 'DE')),
         $line(array('order-id' => $ids['D'], 'sku' => 'S5', 'buyer-name' => 'Dora Purged', 'recipient-name' => 'Dora Purged',
             'ship-address-1' => 'Gone Lane 1', 'ship-city' => 'Berlin', 'ship-postal-code' => '10115', 'ship-country' => 'DE')),
+        $line(array('order-id' => $ids['F'], 'sku' => 'S7', 'buyer-name' => 'Fabio', 'recipient-name' => 'Rossi Fabio',
+            'ship-address-1' => 'Via Roma 1', 'ship-city' => 'Catanzaro', 'ship-postal-code' => '88040', 'ship-country' => 'IT')),
         $line(array('order-id' => $ids['E'], 'sku' => 'S6', 'buyer-name' => 'Eve Later', 'recipient-name' => 'Eve Later',
             'ship-address-1' => 'Future Way 2', 'ship-city' => 'Berlin', 'ship-postal-code' => '10115', 'ship-country' => 'DE')),
         "not-an-order\tx",
@@ -427,7 +432,7 @@ try {
 
     $parsed = $importer->parse($tsv);
     check($parsed['error'] === null, 'tab-separated report parses');
-    check(count($parsed['orders']) === 5, 'five orders, the two lines of A merged', count($parsed['orders']));
+    check(count($parsed['orders']) === 6, 'six orders, the two lines of A merged', count($parsed['orders']));
     check($parsed['invalid'] === 1, 'the malformed order id is counted and skipped', $parsed['invalid']);
     check($parsed['orders'][$ids['A']]['phone'] === '+49 30 1234567', 'a field present only on a later line is picked up');
     check($parsed['orders'][$ids['A']]['address2'] === 'Hinterhaus, 3. OG', 'ship-address-3 folded into the second line');
@@ -460,20 +465,24 @@ try {
     $idCarrier = (int) $db->getValue("SELECT `id_carrier` FROM `{$p}carrier` WHERE `active` = 1 AND `deleted` = 0 ORDER BY `id_carrier`");
     check($idProduct > 0 && $idCarrier > 0, "product #$idProduct, carrier #$idCarrier");
 
-    foreach (array('A', 'B', 'C') as $k) {
+    foreach (array('A', 'B', 'C', 'F') as $k) {
         check(precreateCustomer($ids[$k]) > 0, "customer for $k written directly, without Customer::add()");
     }
 
     stage($ids['A'], array(), $idProduct);
     stage($ids['B'], array(), $idProduct);
     stage($ids['C'], array(), $idProduct);
+    // F: the API gave the street and the first name only, as on Amazon.it.
+    stage($ids['F'], array('buyer_name' => 'Fabio', 'ship_address1' => 'Via Roma 1', 'ship_city' => 'Catanzaro',
+        'ship_postal_code' => '88040', 'ship_country_code' => 'IT', 'marketplace_id' => 'APJ6JRA9NG5V4'), $idProduct);
     stage($ids['D'], array('order_status' => 'Shipped', 'ship_city' => '', 'ship_postal_code' => '',
         'buyer_email' => '', 'pii_purged_at' => date('Y-m-d H:i:s')), $idProduct);
 
     $idOrderB = createPsOrder($ids['B'], $idCarrier);
     $idOrderC = createPsOrder($ids['C'], $idCarrier);
-    check($idOrderB > 0 && $idOrderC > 0, "PrestaShop orders #$idOrderB (B) and #$idOrderC (C) created");
-    if (!$idOrderB || !$idOrderC) {
+    $idOrderF = createPsOrder($ids['F'], $idCarrier);
+    check($idOrderB > 0 && $idOrderC > 0 && $idOrderF > 0, "PrestaShop orders #$idOrderB (B), #$idOrderC (C), #$idOrderF (F) created");
+    if (!$idOrderB || !$idOrderC || !$idOrderF) {
         throw new Exception('cannot continue without the PrestaShop orders');
     }
 
@@ -485,6 +494,12 @@ try {
     // C's customer was made from the first name alone, as Amazon often sends it.
     $db->execute("UPDATE `{$p}customer` SET `firstname` = 'Carl' WHERE `id_customer` = " . (int) (new Order($idOrderC))->id_customer);
 
+    $oF = new Order($idOrderF);
+    $db->execute("UPDATE `{$p}customer` SET `firstname` = 'Fabio' WHERE `id_customer` = " . (int) $oF->id_customer);
+    $aF = new Address((int) $oF->id_address_delivery);
+    check($aF->address1 === 'Via Roma 1' && $aF->firstname === 'Fabio' && $aF->lastname === 'Buyer',
+        'F starts as "Fabio Buyer" with the real street', array($aF->address1, $aF->firstname, $aF->lastname));
+
     // The merchant corrects C by hand before the report arrives.
     $oC = new Order($idOrderC);
     $aC = new Address((int) $oC->id_address_delivery);
@@ -494,9 +509,9 @@ try {
     // ------------------------------------------------------------ first apply
     echo "apply\n";
     $s = $importer->apply($parsed['orders']);
-    $want = array('in_report' => 5, 'updated' => 3, 'addresses' => 1, 'customers' => 2,
+    $want = array('in_report' => 6, 'updated' => 4, 'addresses' => 3, 'customers' => 3,
         'already' => 0, 'kept' => 1, 'not_imported' => 1, 'purged' => 1, 'other_shop' => 0);
-    check($s === $want, 'summary: A, B and C filled; C kept; D purged; E not imported', $s);
+    check($s === $want, 'summary: A, B, C and F filled; C street kept; D purged; E not imported', $s);
 
     $sA = staged($ids['A']);
     check($sA['ship_name'] === 'Anna Schmidt' && $sA['ship_address1'] === 'Lindenstraße 12'
@@ -524,7 +539,14 @@ try {
     check($rowC['firstname'] === 'Carl' && $rowC['lastname'] === 'Test', 'C customer: first name kept, last name from the recipient', $rowC);
 
     $aC = new Address((int) $oC->id_address_delivery);
-    check($aC->address1 === 'Merchant Street 5' && $aC->firstname === 'Amazon', 'C address: the edited address is left alone entirely');
+    check($aC->address1 === 'Merchant Street 5' && $aC->firstname === 'carl' && $aC->lastname === 'Test',
+        'C address: the street the merchant typed is kept; the placeholder name is replaced', array($aC->address1, $aC->firstname, $aC->lastname));
+
+    $aF = new Address((int) $oF->id_address_delivery);
+    check($aF->address1 === 'Via Roma 1' && $aF->firstname === 'Fabio' && $aF->lastname === 'Rossi',
+        'F address: real street kept, "Buyer" replaced by the surname', array($aF->address1, $aF->firstname, $aF->lastname));
+    $rowF = $db->getRow("SELECT `firstname`, `lastname` FROM `{$p}customer` WHERE `id_customer` = " . (int) $oF->id_customer);
+    check($rowF['firstname'] === 'Fabio' && $rowF['lastname'] === 'Rossi', 'F customer: "Fabio Rossi"', $rowF);
     $sC = staged($ids['C']);
     check($sC['ship_address1'] === 'Report Road 9', 'C staged: filled all the same');
 
@@ -534,8 +556,8 @@ try {
 
     // ----------------------------------------------------------- second apply
     $s = $importer->apply($parsed['orders']);
-    $want = array('in_report' => 5, 'updated' => 0, 'addresses' => 0, 'customers' => 0,
-        'already' => 3, 'kept' => 0, 'not_imported' => 1, 'purged' => 1, 'other_shop' => 0);
+    $want = array('in_report' => 6, 'updated' => 0, 'addresses' => 0, 'customers' => 0,
+        'already' => 4, 'kept' => 0, 'not_imported' => 1, 'purged' => 1, 'other_shop' => 0);
     check($s === $want, 'uploading the same report again changes nothing', $s);
 
     // ------------------------------------------- order created after upload
