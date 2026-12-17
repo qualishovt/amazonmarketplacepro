@@ -383,6 +383,13 @@ try {
     check(AmazonOrderCreator::buyerFullName('Anna Schmidt', 'Anna Meier') === 'Anna Schmidt', 'a full buyer name is kept');
     check(AmazonOrderCreator::buyerFullName('Fabio', 'Rossi Fabio') === 'Fabio Rossi', 'recipient written surname first: last name found all the same');
     check(AmazonOrderCreator::buyerFullName('Fabio', 'De Luca Fabio') === 'Fabio De Luca', 'surname first with a two-word surname');
+    $s = AmazonOrderCreator::splitFullName('Anna .');
+    check($s === array('firstname' => 'Anna', 'lastname' => 'Buyer'), 'a dot for the surname -> placeholder last name', $s);
+    $s = AmazonOrderCreator::splitFullName('. .');
+    check($s === array('firstname' => 'Amazon', 'lastname' => 'Buyer'), 'dots only -> placeholders', $s);
+    check(AmazonOrderCreator::buyerFullName('Anna .', 'Anna Weber') === 'Anna Weber', 'a dot for the surname: last name from the recipient');
+    check(AmazonOrderCreator::isMissingNamePart('.', 'Buyer') && AmazonOrderCreator::isMissingNamePart('Buyer', 'Buyer')
+        && !AmazonOrderCreator::isMissingNamePart('Weber', 'Buyer'), 'isMissingNamePart: "." and the placeholder are missing, a name is not');
     $s = AmazonOrderCreator::splitFullName('Anne-Marie 3rd');
     check($s === array('firstname' => 'Anne-Marie', 'lastname' => 'rd'), 'digits removed, as Validate::isName requires', $s);
     $s = AmazonOrderCreator::splitFullName("O'Brien Seán");
@@ -421,7 +428,7 @@ try {
             'ship-address-1' => 'Report Road 9', 'ship-city' => 'Berlin', 'ship-postal-code' => '10115', 'ship-country' => 'DE')),
         $line(array('order-id' => $ids['D'], 'sku' => 'S5', 'buyer-name' => 'Dora Purged', 'recipient-name' => 'Dora Purged',
             'ship-address-1' => 'Gone Lane 1', 'ship-city' => 'Berlin', 'ship-postal-code' => '10115', 'ship-country' => 'DE')),
-        $line(array('order-id' => $ids['F'], 'sku' => 'S7', 'buyer-name' => 'Fabio', 'recipient-name' => 'Rossi Fabio',
+        $line(array('order-id' => $ids['F'], 'sku' => 'S7', 'buyer-name' => 'Fabio .', 'recipient-name' => 'Rossi Fabio',
             'ship-address-1' => 'Via Roma 1', 'ship-city' => 'Catanzaro', 'ship-postal-code' => '88040', 'ship-country' => 'IT')),
         $line(array('order-id' => $ids['E'], 'sku' => 'S6', 'buyer-name' => 'Eve Later', 'recipient-name' => 'Eve Later',
             'ship-address-1' => 'Future Way 2', 'ship-city' => 'Berlin', 'ship-postal-code' => '10115', 'ship-country' => 'DE')),
@@ -495,7 +502,8 @@ try {
     $db->execute("UPDATE `{$p}customer` SET `firstname` = 'Carl' WHERE `id_customer` = " . (int) (new Order($idOrderC))->id_customer);
 
     $oF = new Order($idOrderF);
-    $db->execute("UPDATE `{$p}customer` SET `firstname` = 'Fabio' WHERE `id_customer` = " . (int) $oF->id_customer);
+    // F's customer was made by an older version from Amazon's "Fabio ." - a dot as the surname.
+    $db->execute("UPDATE `{$p}customer` SET `firstname` = 'Fabio', `lastname` = '.' WHERE `id_customer` = " . (int) $oF->id_customer);
     $aF = new Address((int) $oF->id_address_delivery);
     check($aF->address1 === 'Via Roma 1' && $aF->firstname === 'Fabio' && $aF->lastname === 'Buyer',
         'F starts as "Fabio Buyer" with the real street', array($aF->address1, $aF->firstname, $aF->lastname));
@@ -546,7 +554,7 @@ try {
     check($aF->address1 === 'Via Roma 1' && $aF->firstname === 'Fabio' && $aF->lastname === 'Rossi',
         'F address: real street kept, "Buyer" replaced by the surname', array($aF->address1, $aF->firstname, $aF->lastname));
     $rowF = $db->getRow("SELECT `firstname`, `lastname` FROM `{$p}customer` WHERE `id_customer` = " . (int) $oF->id_customer);
-    check($rowF['firstname'] === 'Fabio' && $rowF['lastname'] === 'Rossi', 'F customer: "Fabio Rossi"', $rowF);
+    check($rowF['firstname'] === 'Fabio' && $rowF['lastname'] === 'Rossi', 'F customer: the "." surname replaced -> "Fabio Rossi"', $rowF);
     $sC = staged($ids['C']);
     check($sC['ship_address1'] === 'Report Road 9', 'C staged: filled all the same');
 

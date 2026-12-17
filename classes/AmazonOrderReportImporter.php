@@ -456,13 +456,13 @@ class AmazonOrderReportImporter
     private function fillAddressName(Address $address, $recipient)
     {
         $recipient = trim((string) $recipient);
-        if ($address->lastname !== AmazonOrderCreator::$PLACEHOLDER_LASTNAME
+        if (!AmazonOrderCreator::isMissingNamePart($address->lastname, AmazonOrderCreator::$PLACEHOLDER_LASTNAME)
             || $recipient === '' || strpos($recipient, ' ') === false
         ) {
             return false;
         }
         $first = trim((string) $address->firstname);
-        if ($first !== '' && $first !== AmazonOrderCreator::$PLACEHOLDER_FIRSTNAME) {
+        if (!AmazonOrderCreator::isMissingNamePart($first, AmazonOrderCreator::$PLACEHOLDER_FIRSTNAME)) {
             $parts = AmazonOrderCreator::splitFullName(AmazonOrderCreator::buyerFullName($first, $recipient));
             if ($parts['lastname'] === AmazonOrderCreator::$PLACEHOLDER_LASTNAME) {
                 $parts = AmazonOrderCreator::splitFullName($recipient);
@@ -495,13 +495,17 @@ class AmazonOrderReportImporter
         $db = Db::getInstance();
         $current = $db->getRow('SELECT `firstname`, `lastname` FROM `' . _DB_PREFIX_ . 'customer`
             WHERE `id_customer` = ' . (int) $idCustomer);
-        if (!$current || $current['lastname'] !== AmazonOrderCreator::$PLACEHOLDER_LASTNAME) {
+        // "Buyer" or a last name with no letter in it (Amazon's "Anna .").
+        if (!$current
+            || !AmazonOrderCreator::isMissingNamePart($current['lastname'], AmazonOrderCreator::$PLACEHOLDER_LASTNAME)
+        ) {
             return false;
         }
         // A customer made from the first name alone keeps it and gets the
         // last name from the report's buyer, or from a recipient with the
         // same first name.
-        $known = $current['firstname'] !== AmazonOrderCreator::$PLACEHOLDER_FIRSTNAME ? $current['firstname'] : '';
+        $known = AmazonOrderCreator::isMissingNamePart($current['firstname'], AmazonOrderCreator::$PLACEHOLDER_FIRSTNAME)
+            ? '' : trim($current['firstname']);
         if ($known === '') {
             if ($buyerName === '') {
                 return false;
@@ -534,7 +538,7 @@ class AmazonOrderReportImporter
                  `date_upd` = \'' . pSQL(date('Y-m-d H:i:s')) . '\'
              WHERE `id_customer` = ' . (int) $idCustomer . '
                AND `firstname` = \'' . pSQL($current['firstname']) . '\'
-               AND `lastname` = \'' . pSQL(AmazonOrderCreator::$PLACEHOLDER_LASTNAME) . '\''
+               AND `lastname` = \'' . pSQL($current['lastname']) . '\''
         );
 
         if (!$ok || (int) $db->Affected_Rows() === 0) {

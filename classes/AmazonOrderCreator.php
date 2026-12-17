@@ -1402,8 +1402,8 @@ class AmazonOrderCreator
      */
     public static function buyerFullName($buyerName, $recipientName)
     {
-        $buyer = trim(preg_replace('/\s+/u', ' ', (string) $buyerName));
-        $recipient = trim(preg_replace('/\s+/u', ' ', (string) $recipientName));
+        $buyer = self::dropEmptyWords($buyerName);
+        $recipient = self::dropEmptyWords($recipientName);
         if ($recipient === '' || strpos($recipient, ' ') === false) {
             return $buyer;
         }
@@ -1427,6 +1427,47 @@ class AmazonOrderCreator
     }
 
     /**
+     * Collapse the spaces in a name and drop the words with no letter in
+     * them. Amazon sometimes sends "Anna ." - a dot where the surname
+     * would be - and the dot must not become the customer's last name.
+     *
+     * @param string $name
+     *
+     * @return string
+     */
+    private static function dropEmptyWords($name)
+    {
+        $words = preg_split('/\s+/u', trim((string) $name), -1, PREG_SPLIT_NO_EMPTY);
+        if (!$words) {
+            return '';
+        }
+        $kept = [];
+        foreach ($words as $word) {
+            if (preg_match('/\p{L}/u', $word)) {
+                $kept[] = $word;
+            }
+        }
+
+        return implode(' ', $kept);
+    }
+
+    /**
+     * Whether a stored name part is missing: the placeholder, empty, or
+     * without a single letter (".").
+     *
+     * @param string $part
+     * @param string $placeholder
+     *
+     * @return bool
+     */
+    public static function isMissingNamePart($part, $placeholder)
+    {
+        $part = trim((string) $part);
+
+        return $part === $placeholder || !preg_match('/\p{L}/u', $part);
+    }
+
+    /**
      * Split a full name into firstname + lastname.
      */
     private function splitName($fullName)
@@ -1447,7 +1488,7 @@ class AmazonOrderCreator
      */
     public static function splitFullName($fullName)
     {
-        $fullName = trim((string) $fullName);
+        $fullName = self::dropEmptyWords($fullName);
         $parts = $fullName === '' ? [] : explode(' ', $fullName, 2);
 
         $firstname = self::cleanNamePart(isset($parts[0]) ? $parts[0] : '', 'firstname');
@@ -1493,6 +1534,10 @@ class AmazonOrderCreator
         }
         if ($size > 0 && Tools::strlen($clean) > $size) {
             $clean = trim(Tools::substr($clean, 0, $size));
+        }
+        // A part with no letter ("." or "-") is no name; the placeholder takes its place.
+        if (!preg_match('/\p{L}/u', $clean)) {
+            return '';
         }
 
         return $clean;
