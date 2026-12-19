@@ -97,12 +97,12 @@ function ipresta_decode_state($state)
         return null;
     }
     $data = json_decode($json, true);
-    if (!is_array($data) || empty($data['r']) || empty($data['n'])) {
+    if (!is_array($data) || empty($data['r']) || empty($data['n'])
+        || !is_string($data['r']) || !is_string($data['n'])) {
         return null;
     }
-    // Only redirect back to plain http(s) URLs.
     $url = (string) $data['r'];
-    if (!preg_match('#^https?://#i', $url) || strpos($url, '#') !== false) {
+    if (!ipresta_is_shop_return_url($url)) {
         return null;
     }
     return array(
@@ -112,14 +112,105 @@ function ipresta_decode_state($state)
     );
 }
 
+/**
+ * Is this the address of our module's own connection page in a shop?
+ *
+ * HTTPS only, because a refresh token is sent there; plain HTTP is accepted
+ * for a shop on the merchant's own computer. The path must be the module's
+ * "oauth" page, in either form PrestaShop builds it, so that a redirect script
+ * on a well-known site cannot be used to pass the token on.
+ *
+ * This says the address has the right form, not that the shop is genuine. The
+ * merchant confirms that on the page callback.php shows.
+ *
+ * @param string $url
+ * @return bool
+ */
+function ipresta_is_shop_return_url($url)
+{
+    // Characters browsers drop or rewrite, so that what is checked here is
+    // what the browser will open.
+    if (preg_match('/[\x00-\x20\x7f-\xff\\\\#<>"\']/', $url)) {
+        return false;
+    }
+    $parts = parse_url($url);
+    if (!is_array($parts) || empty($parts['scheme']) || empty($parts['host'])
+        || isset($parts['user']) || isset($parts['pass'])) {
+        return false;
+    }
+    if (!preg_match('/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i', $parts['host'])) {
+        return false;
+    }
+
+    $scheme = strtolower($parts['scheme']);
+    $local = in_array(strtolower($parts['host']), array('localhost', '127.0.0.1'), true);
+    if ($scheme !== 'https' && !($scheme === 'http' && $local)) {
+        return false;
+    }
+
+    $path = isset($parts['path']) ? $parts['path'] : '/';
+    if (preg_match('#/module/amazonmarketplacepro/oauth/?$#', $path)) {
+        return true;
+    }
+
+    $query = array();
+    parse_str(isset($parts['query']) ? $parts['query'] : '', $query);
+
+    return preg_match('#/(?:index\.php)?$#', $path)
+        && isset($query['fc'], $query['module'], $query['controller'])
+        && $query['fc'] === 'module'
+        && $query['module'] === 'amazonmarketplacepro'
+        && $query['controller'] === 'oauth';
+}
+
+/**
+ * Show the merchant which shop the result goes to, and send it there as a POST
+ * when they press the button. Nothing leaves this page by itself.
+ *
+ * @param string $title
+ * @param string $url     the shop's return address, already checked
+ * @param string $lead    the sentence above the shop's address
+ * @param string $button
+ * @param array  $fields  posted to the shop
+ * @param bool   $warn    show the "not your shop?" warning
+ */
+function ipresta_handover_page($title, $url, $lead, $button, $fields, $warn)
+{
+    $parts = parse_url($url);
+    $shop = strtolower($parts['host']) . (isset($parts['port']) ? ':' . $parts['port'] : '');
+    $e = function ($s) {
+        return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
+    };
+
+    header('Content-Type: text/html; charset=utf-8');
+    echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
+        . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        . '<meta name="robots" content="noindex"><title>' . $e($title) . '</title>'
+        . '<link rel="stylesheet" href="login.css"></head><body><div class="card">'
+        . '<h1>' . $e($title) . '</h1><p>' . $e($lead) . '</p>'
+        . '<p class="shop">' . $e($shop) . '</p>'
+        . '<form method="post" action="' . $e($url) . '">';
+    foreach ($fields as $name => $value) {
+        echo '<input type="hidden" name="' . $e($name) . '" value="' . $e($value) . '">';
+    }
+    echo '<button type="submit">' . $e($button) . '</button></form>';
+    if ($warn) {
+        echo '<p class="warn"><strong>Not your shop, or you did not start this from your own PrestaShop?</strong> '
+            . 'Do not press the button. Close this page. Nothing has been sent. You can also remove the app in '
+            . 'Seller Central under Apps and Services &rsaquo; Manage Your Apps.</p>';
+    }
+    echo '</div></body></html>';
+    exit;
+}
+
 /** Minimal HTML error page (shown to the merchant mid-flow). */
 function ipresta_error_page($title, $message)
 {
     http_response_code(400);
     header('Content-Type: text/html; charset=utf-8');
-    echo '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' . htmlspecialchars($title) . '</title>'
-        . '<style>body{font-family:sans-serif;max-width:600px;margin:80px auto;color:#333}h1{font-size:20px}</style>'
-        . '</head><body><h1>' . htmlspecialchars($title) . '</h1><p>' . htmlspecialchars($message) . '</p>'
+    echo '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' . htmlspecialchars($title, ENT_QUOTES, 'UTF-8') . '</title>'
+        . '<link rel="stylesheet" href="login.css">'
+        . '</head><body><h1>' . htmlspecialchars($title, ENT_QUOTES, 'UTF-8') . '</h1><p>' . htmlspecialchars($message, ENT_QUOTES, 'UTF-8') . '</p>'
         . '<p>Please return to your PrestaShop admin and try again, or contact support@intellipresta.com.</p>'
         . '</body></html>';
     exit;

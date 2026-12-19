@@ -11,7 +11,7 @@ module ZIP uploaded to PrestaShop Addons.**
 
 | File | Purpose |
 |---|---|
-| `callback.php` | Amazon OAuth redirect URI. Exchanges the one-time code for the merchant's refresh token, then redirects back to the merchant's shop. |
+| `callback.php` | Amazon OAuth redirect URI. Exchanges the one-time code for the merchant's refresh token, then shows the merchant which shop asked and posts the token to it when they confirm. |
 | `token.php` | Merchant shops POST their refresh token here (hourly) and get a short-lived access token back. |
 | `schedule.php` | Shops register here to be called on a timer. Registration is verified by calling the shop back with a nonce before anything is stored. |
 | `schedule-run.php` | CLI only. The relay's own cron entry point: calls every registered shop's `run_due`. Denied over HTTP. |
@@ -42,7 +42,8 @@ module ZIP uploaded to PrestaShop Addons.**
 Merchant shop  ── "Connect to Amazon" ──▶  Seller Central consent page
 Seller Central ── code + state ──▶  callback.php (this server)
 callback.php   ── exchanges code using client secret ──▶ Amazon LWA
-callback.php   ── refresh_token ──▶  merchant shop (stores it)
+callback.php   ── "Connect Amazon to <shop>?" ──▶ merchant confirms
+merchant       ── POST refresh_token ──▶  their shop (stores it)
 merchant shop  ── POST refresh_token to token.php (hourly) ──▶ access token
 merchant shop  ── all SP-API data calls go directly to Amazon
 ```

@@ -68,6 +68,15 @@ Options -Indexes
     Header always set Strict-Transport-Security "max-age=63072000; includeSubDomains"
 </IfModule>
 
+# callback.php posts the result to the merchant's own shop, whose address is
+# different for every merchant, so its form may leave this site. It is still
+# HTTPS only (plus a shop on the merchant's own computer), without scripts.
+<Files "callback.php">
+    <IfModule mod_headers.c>
+        Header always set Content-Security-Policy "default-src 'none'; base-uri 'none'; form-action https: http://localhost:* http://127.0.0.1:*; frame-ancestors 'none'; img-src 'self'; style-src 'self'; script-src 'none'"
+    </IfModule>
+</Files>
+
 # Same, for hosts that route this through PHP rather than mod_headers.
 <IfModule mod_php.c>
     php_flag expose_php off

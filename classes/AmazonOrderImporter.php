@@ -757,6 +757,10 @@ class AmazonOrderImporter
         // shared row only counts while the shop has none of its own.
         $strategy = (string) AmzproShop::get('AMZPRO_ORDER_MATCH', $idShop);
         if ($strategy !== 'id') {
+            // The columns queried below are added on first use. On a new install
+            // an order import can be that first use.
+            require_once dirname(__FILE__) . '/AmazonProductOverride.php';
+            AmazonProductOverride::ensureTable();
             $idProduct = (int) Db::getInstance()->getValue(
                 'SELECT s.`id_product` FROM `' . $p . 'amazonmarketplacepro_product_setting` s
                  WHERE s.`override_sku` = \'' . $ref . '\' AND s.`override_sku` <> \'\'
@@ -773,8 +777,6 @@ class AmazonOrderImporter
             }
 
             // A combination listed as a separate product, under its own SKU.
-            require_once dirname(__FILE__) . '/AmazonProductOverride.php';
-            AmazonProductOverride::ensureTable();
             $rows = Db::getInstance()->executeS(
                 'SELECT s.`id_product`, s.`combination_settings` FROM `' . $p . 'amazonmarketplacepro_product_setting` s
                  WHERE s.`separate_combinations` = 1 AND s.`combination_settings` LIKE \'%"override_sku"%\'
