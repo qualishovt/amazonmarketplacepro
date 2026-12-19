@@ -28,6 +28,7 @@ if (!defined('_PS_VERSION_')) {
 global $_MODULE;
 $_MODULE = [];
 
+$_MODULE['<{amazonmarketplacepro}prestashop>configure_10610abf208895175b3f509ea1aaba67'] = 'Puedes ver estos ajustes, pero no cambiarlos. Pide a un administrador el permiso para configurar este módulo.';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_0beaa7880c13e5f76cd6c9226b25685f'] = 'Estás editando los ajustes de un grupo de tiendas:';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_5116c579b5747804f2730e431f7940d8'] = 'Estás editando los ajustes de todas las tiendas.';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_e8871a34f3eab6d53c4f6ec71e99a8e5'] = 'Una tienda que guardó su propio valor lo conserva.';
@@ -1099,6 +1100,7 @@ $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_6da03a74721a055
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_5480d7039db34ca4b40c984fd35070e3'] = 'La tienda %s ya está conectada a esta cuenta de vendedor de Amazon en este marketplace. Cada tienda necesita su propia cuenta de vendedor o marketplace, así que el ID de vendedor y el marketplace no se han guardado.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_abe0fd5056580f1d8f7316ab9fc1f1f3'] = 'Elige al menos una categoría para enviar solo sus productos. Mientras tanto se envían todos los productos activos.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_5834adbb41c4e5248d1b38a2b9c4149f'] = 'La selección de tienda ha cambiado desde que se abrió esta página. Recarga la página.';
+$_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_85d4fe6da5998d536be9ada959fed42e'] = 'No tienes permiso para cambiar ni ejecutar nada en este módulo.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_804ccd6219996d12eda865d1c0707423'] = 'Todas las tiendas';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_f2c19a689032cb1e1e35e4e7ec7efdf2'] = 'A partir de ahora, tu propio cron gobierna la programación, y esta tienda se ha eliminado del programador de IntelliPresta.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_7de7c6c905526136752ab033b6ece5ac'] = 'Guardado. Pulsa ahora «Registrar esta tienda» para poner en marcha el programador.';

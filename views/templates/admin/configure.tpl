@@ -20,6 +20,12 @@
 </div>
 {/foreach}
 
+{if $mkpro_read_only}
+<div class="bootstrap">
+    <div class="alert alert-info">{l s='You can view these settings but not change them. Ask an administrator for the right to configure this module.' mod='amazonmarketplacepro'}</div>
+</div>
+{/if}
+
 {* ── Which shop this page is for (multistore only) ──
    With "All shops" or a group selected the settings are the defaults every
    shop follows unless it saved its own, and one-shop actions are switched
@@ -1485,7 +1491,7 @@
                     <strong>{l s='My own server cron' mod='amazonmarketplacepro'}</strong><br/>
                     {l s='Add this one line to your hosting control panel or crontab. Nothing sits between your shop and its schedule, which is why this is the recommendation.' mod='amazonmarketplacepro'}
                     <br/><br/>
-                    <code style="font-size:11px; word-break:break-all;">*/5 * * * * curl -s "{$cron_run_due_url|escape:'htmlall':'UTF-8'}" &gt; /dev/null 2&gt;&amp;1</code>
+                    {if !$mkpro_read_only}<code style="font-size:11px; word-break:break-all;">*/5 * * * * curl -s "{$cron_run_due_url|escape:'htmlall':'UTF-8'}" &gt; /dev/null 2&gt;&amp;1</code>{/if}
                     <br/><br/>
                     <span class="help-block" style="margin-bottom:0;">
                         {l s='Each call runs only what the table below says is due, so a five minute cron does not mean a five minute sync.' mod='amazonmarketplacepro'}
@@ -1643,10 +1649,12 @@
             </button>
         </form>
 
+        {if !$mkpro_read_only}
         <p style="margin-top:14px;">
             <strong>{l s='Your cron token' mod='amazonmarketplacepro'}:</strong>
             <code>{$mkpro_cron_token|escape:'htmlall':'UTF-8'}</code>
         </p>
+        {/if}
     </div>
     {/if}
 

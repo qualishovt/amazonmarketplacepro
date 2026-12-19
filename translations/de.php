@@ -28,6 +28,7 @@ if (!defined('_PS_VERSION_')) {
 global $_MODULE;
 $_MODULE = [];
 
+$_MODULE['<{amazonmarketplacepro}prestashop>configure_10610abf208895175b3f509ea1aaba67'] = 'Sie können diese Einstellungen ansehen, aber nicht ändern. Bitten Sie einen Administrator um das Recht, dieses Modul zu konfigurieren.';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_0beaa7880c13e5f76cd6c9226b25685f'] = 'Sie bearbeiten die Einstellungen für eine Shop-Gruppe:';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_5116c579b5747804f2730e431f7940d8'] = 'Sie bearbeiten die Einstellungen für alle Shops.';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_e8871a34f3eab6d53c4f6ec71e99a8e5'] = 'Ein Shop, der einen eigenen Wert gespeichert hat, behält ihn.';
@@ -1099,6 +1100,7 @@ $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_6da03a74721a055
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_5480d7039db34ca4b40c984fd35070e3'] = 'Der Shop %s ist bereits mit diesem Amazon-Verkäuferkonto auf diesem Marktplatz verbunden. Jeder Shop benötigt ein eigenes Verkäuferkonto oder einen eigenen Marktplatz, daher wurden die Verkäufer-ID und der Marktplatz nicht gespeichert.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_abe0fd5056580f1d8f7316ab9fc1f1f3'] = 'Wählen Sie mindestens eine Kategorie, um nur deren Produkte zu senden. Bis dahin werden alle aktiven Produkte gesendet.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_5834adbb41c4e5248d1b38a2b9c4149f'] = 'Die Shop-Auswahl hat sich geändert, seit diese Seite geöffnet wurde. Laden Sie die Seite neu.';
+$_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_85d4fe6da5998d536be9ada959fed42e'] = 'Sie haben keine Berechtigung, in diesem Modul etwas zu ändern oder auszuführen.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_804ccd6219996d12eda865d1c0707423'] = 'Alle Shops';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_f2c19a689032cb1e1e35e4e7ec7efdf2'] = 'Ab jetzt steuert Ihr eigener Cron den Zeitplan, und dieser Shop wurde vom IntelliPresta-Scheduler entfernt.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_7de7c6c905526136752ab033b6ece5ac'] = 'Gespeichert. Klicken Sie nun auf „Diesen Shop registrieren“, um den Scheduler zu starten.';

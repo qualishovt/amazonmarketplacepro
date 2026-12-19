@@ -445,6 +445,13 @@ class AmazonMarketplacePro extends Module
 
     public function getContent()
     {
+        // PrestaShop opens this page for every employee who may view modules.
+        // Doing anything on it needs the right to configure this module.
+        $readOnly = !$this->mayConfigure();
+        if ($readOnly && self::isActionRequest()) {
+            return $this->refuseAction();
+        }
+
         AmzproShop::ensureSchema();
         require_once dirname(__FILE__) . '/classes/AmazonSpApiClient.php';
 
@@ -729,7 +736,8 @@ class AmazonMarketplacePro extends Module
             . '&token=' . Tools::getAdminTokenLite('AdminModules');
 
         // ── Cron URLs ── (each shop has its own address and token)
-        $cronBase = $allShops ? '' : $this->getCronBaseUrl($idShop);
+        // Not for a view-only employee: the token in it runs the tasks.
+        $cronBase = ($allShops || $readOnly) ? '' : $this->getCronBaseUrl($idShop);
 
         // ── Get carriers and order states for settings form ──
         // Every carrier, including those a carrier module created (Colissimo,
@@ -838,7 +846,8 @@ class AmazonMarketplacePro extends Module
             'mkpro_sync_stock_hook' => AmzproShop::get('AMZPRO_SYNC_STOCK_HOOK'),
             'mkpro_sync_order_hook' => AmzproShop::get('AMZPRO_SYNC_ORDER_STATUS_HOOK'),
             'mkpro_sync_cancel_hook' => AmzproShop::get('AMZPRO_SYNC_CANCEL_HOOK'),
-            'mkpro_cron_token' => $allShops ? '' : AmzproShop::get('AMZPRO_CRON_TOKEN'),
+            'mkpro_read_only' => $readOnly,
+            'mkpro_cron_token' => ($allShops || $readOnly) ? '' : AmzproShop::get('AMZPRO_CRON_TOKEN'),
             'mkpro_auto_review_request' => AmzproShop::get('AMZPRO_AUTO_REVIEW_REQUEST'),
             'mkpro_stock_buffer' => (int) AmzproShop::get('AMZPRO_STOCK_BUFFER'),
             'mkpro_delete_when_oos' => AmzproShop::get('AMZPRO_DELETE_WHEN_OOS'),
@@ -1492,6 +1501,66 @@ class AmazonMarketplacePro extends Module
         }
 
         return (int) Tools::getValue('mkpro_id_shop') !== AmzproShop::id();
+    }
+
+    /**
+     * Whether the request asks the settings page to do something rather than
+     * only show itself. Every form on the page is a POST, and every button,
+     * AJAX address and download is named ajaxXxx, mkproXxx or submitMkproXxx,
+     * so a new action is covered without being listed here.
+     *
+     * @return bool
+     */
+    public static function isActionRequest()
+    {
+        $method = isset($_SERVER['REQUEST_METHOD']) ? Tools::strtoupper((string) $_SERVER['REQUEST_METHOD']) : 'GET';
+        if (!in_array($method, ['GET', 'HEAD'], true)) {
+            return true;
+        }
+        foreach (array_keys($_GET + $_POST) as $key) {
+            if (preg_match('/^(ajax|mkpro|submitMkpro)[A-Z]/', (string) $key)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether the logged in employee may configure this module (Team >
+     * Permissions, "Configure" in the list of modules).
+     *
+     * @return bool
+     */
+    protected function mayConfigure()
+    {
+        try {
+            return (bool) $this->getPermission('configure');
+        } catch (Exception $e) {
+            // PrestaShop 1.6 throws when a profile has no row for the module.
+            return false;
+        }
+    }
+
+    /**
+     * Answers an action from an employee who may only view the module. AJAX
+     * requests get JSON, everything else the message in place of the page.
+     *
+     * @return string
+     */
+    protected function refuseAction()
+    {
+        $message = $this->l('You do not have permission to change or run anything in this module.');
+        foreach (array_keys($_GET + $_POST) as $key) {
+            if (preg_match('/^ajax[A-Z]/', (string) $key)) {
+                header('HTTP/1.1 403 Forbidden');
+                header('Content-Type: application/json');
+                echo json_encode(['success' => false, 'error' => html_entity_decode($message, ENT_QUOTES, 'UTF-8')]);
+                exit;
+            }
+        }
+
+        return $this->displayError($message);
     }
 
     /**

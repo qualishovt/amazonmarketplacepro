@@ -28,6 +28,7 @@ if (!defined('_PS_VERSION_')) {
 global $_MODULE;
 $_MODULE = [];
 
+$_MODULE['<{amazonmarketplacepro}prestashop>configure_10610abf208895175b3f509ea1aaba67'] = 'Vous pouvez consulter ces réglages, mais pas les modifier. Demandez à un administrateur le droit de configurer ce module.';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_0beaa7880c13e5f76cd6c9226b25685f'] = 'Vous modifiez les réglages d\'un groupe de boutiques :';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_5116c579b5747804f2730e431f7940d8'] = 'Vous modifiez les réglages pour toutes les boutiques.';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_e8871a34f3eab6d53c4f6ec71e99a8e5'] = 'Une boutique ayant enregistré sa propre valeur la conserve.';
@@ -1099,6 +1100,7 @@ $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_6da03a74721a055
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_5480d7039db34ca4b40c984fd35070e3'] = 'La boutique %s est déjà connectée à ce compte vendeur Amazon sur cette place de marché. Chaque boutique a besoin de son propre compte vendeur ou de sa propre place de marché : l\'ID vendeur et la place de marché n\'ont pas été enregistrés.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_abe0fd5056580f1d8f7316ab9fc1f1f3'] = 'Choisissez au moins une catégorie pour n\'envoyer que ses produits. D\'ici là, tous les produits actifs sont envoyés.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_5834adbb41c4e5248d1b38a2b9c4149f'] = 'La sélection de boutique a changé depuis l\'ouverture de cette page. Rechargez la page.';
+$_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_85d4fe6da5998d536be9ada959fed42e'] = 'Vous n\'avez pas le droit de modifier ou de lancer quoi que ce soit dans ce module.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_804ccd6219996d12eda865d1c0707423'] = 'Toutes les boutiques';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_f2c19a689032cb1e1e35e4e7ec7efdf2'] = 'C\'est désormais votre propre cron qui pilote la planification, et cette boutique a été retirée du planificateur IntelliPresta.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_7de7c6c905526136752ab033b6ece5ac'] = 'Enregistré. Appuyez maintenant sur « Enregistrer cette boutique » pour démarrer le planificateur.';

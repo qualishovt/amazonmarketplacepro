@@ -28,6 +28,7 @@ if (!defined('_PS_VERSION_')) {
 global $_MODULE;
 $_MODULE = [];
 
+$_MODULE['<{amazonmarketplacepro}prestashop>configure_10610abf208895175b3f509ea1aaba67'] = 'Możesz przeglądać te ustawienia, ale nie możesz ich zmieniać. Poproś administratora o uprawnienie do konfigurowania tego modułu.';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_0beaa7880c13e5f76cd6c9226b25685f'] = 'Edytujesz ustawienia grupy sklepów:';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_5116c579b5747804f2730e431f7940d8'] = 'Edytujesz ustawienia dla wszystkich sklepów.';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_e8871a34f3eab6d53c4f6ec71e99a8e5'] = 'Sklep, który zapisał własną wartość, ją zachowuje.';
@@ -1099,6 +1100,7 @@ $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_6da03a74721a055
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_5480d7039db34ca4b40c984fd35070e3'] = 'Sklep %s jest już połączony z tym kontem sprzedawcy Amazon na tym marketplace. Każdy sklep potrzebuje własnego konta sprzedawcy lub marketplace\'u, dlatego identyfikator sprzedawcy i marketplace nie zostały zapisane.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_abe0fd5056580f1d8f7316ab9fc1f1f3'] = 'Wybierz co najmniej jedną kategorię, aby wysyłać tylko jej produkty. Do tego czasu wysyłane są wszystkie aktywne produkty.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_5834adbb41c4e5248d1b38a2b9c4149f'] = 'Wybór sklepu zmienił się od otwarcia tej strony. Przeładuj stronę.';
+$_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_85d4fe6da5998d536be9ada959fed42e'] = 'Nie masz uprawnień do zmieniania ani uruchamiania czegokolwiek w tym module.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_804ccd6219996d12eda865d1c0707423'] = 'Wszystkie sklepy';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_f2c19a689032cb1e1e35e4e7ec7efdf2'] = 'Od teraz harmonogramem steruje Twój własny cron, a ten sklep został usunięty z harmonogramu IntelliPresta.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_7de7c6c905526136752ab033b6ece5ac'] = 'Zapisano. Naciśnij teraz „Zarejestruj ten sklep”, aby uruchomić harmonogram.';

@@ -28,6 +28,7 @@ if (!defined('_PS_VERSION_')) {
 global $_MODULE;
 $_MODULE = [];
 
+$_MODULE['<{amazonmarketplacepro}prestashop>configure_10610abf208895175b3f509ea1aaba67'] = 'Puoi vedere queste impostazioni, ma non modificarle. Chiedi a un amministratore il permesso di configurare questo modulo.';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_0beaa7880c13e5f76cd6c9226b25685f'] = 'Stai modificando le impostazioni di un gruppo di negozi:';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_5116c579b5747804f2730e431f7940d8'] = 'Stai modificando le impostazioni per tutti i negozi.';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_e8871a34f3eab6d53c4f6ec71e99a8e5'] = 'Un negozio che ha salvato un proprio valore lo mantiene.';
@@ -1099,6 +1100,7 @@ $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_6da03a74721a055
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_5480d7039db34ca4b40c984fd35070e3'] = 'Il negozio %s è già connesso a questo account venditore Amazon su questo marketplace. Ogni negozio ha bisogno di un proprio account venditore o marketplace, quindi l\'ID venditore e il marketplace non sono stati salvati.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_abe0fd5056580f1d8f7316ab9fc1f1f3'] = 'Scegli almeno una categoria per inviare solo i suoi prodotti. Fino ad allora vengono inviati tutti i prodotti attivi.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_5834adbb41c4e5248d1b38a2b9c4149f'] = 'La selezione del negozio è cambiata da quando questa pagina è stata aperta. Ricarica la pagina.';
+$_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_85d4fe6da5998d536be9ada959fed42e'] = 'Non hai il permesso di modificare o eseguire nulla in questo modulo.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_804ccd6219996d12eda865d1c0707423'] = 'Tutti i negozi';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_f2c19a689032cb1e1e35e4e7ec7efdf2'] = 'Ora è il tuo cron a governare la pianificazione e questo negozio è stato rimosso dallo scheduler IntelliPresta.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_7de7c6c905526136752ab033b6ece5ac'] = 'Salvato. Ora premi «Registra questo negozio» per avviare lo scheduler.';
