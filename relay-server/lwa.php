@@ -10,6 +10,7 @@ if (!file_exists(dirname(__FILE__) . '/config.php')) {
     exit(json_encode(array('error' => 'relay_not_configured', 'error_description' => 'config.php is missing on the relay server.')));
 }
 require_once dirname(__FILE__) . '/config.php';
+require_once dirname(__FILE__) . '/connect-state.php';
 require_once dirname(__FILE__) . '/secrets.php';
 
 define('IPRESTA_LWA_TOKEN_URL', 'https://api.amazon.com/auth/o2/token');
@@ -86,7 +87,34 @@ function ipresta_lwa_request($params, $sandbox = false)
 }
 
 /**
- * Decode the base64url "state" passed through the consent flow.
+ * The key that signs a connection's state (connect-state.php).
+ *
+ * Derived from the app's client secret, which only this server has, so there
+ * is no further secret to store. A new client secret makes connections in
+ * progress fail; the merchant starts again.
+ *
+ * @return string
+ */
+function ipresta_state_key()
+{
+    $secret = ipresta_secret('IPRESTA_LWA_CLIENT_SECRET');
+    if ($secret === '') {
+        ipresta_refuse('storage');
+    }
+
+    return hash_hmac('sha256', 'ipresta-connect-state-v1', $secret, true);
+}
+
+/** Stop a connection and say why. */
+function ipresta_refuse($why)
+{
+    list($title, $message) = ipresta_connect_refusal($why, 'Amazon Marketplace Pro', '1.7.0');
+    ipresta_error_page($title, $message);
+}
+
+/**
+ * Decode the request the module sends to start.php. Anyone can write one: it
+ * says who asks, and proves nothing.
  *
  * @return array|null array('r' => return url, 'n' => nonce, 's' => sandbox bool) or null
  */
@@ -121,7 +149,7 @@ function ipresta_decode_state($state)
  * on a well-known site cannot be used to pass the token on.
  *
  * This says the address has the right form, not that the shop is genuine. The
- * merchant confirms that on the page callback.php shows.
+ * merchant confirms that on the pages start.php and callback.php show.
  *
  * @param string $url
  * @return bool
@@ -172,9 +200,10 @@ function ipresta_is_shop_return_url($url)
  * @param string $lead    the sentence above the shop's address
  * @param string $button
  * @param array  $fields  posted to the shop
- * @param bool   $warn    show the "not your shop?" warning
+ * @param string $warn    what to do if it is not their shop; '' for no warning
+ * @param string $action  where the form goes; the shop when empty
  */
-function ipresta_handover_page($title, $url, $lead, $button, $fields, $warn)
+function ipresta_handover_page($title, $url, $lead, $button, $fields, $warn, $action = '')
 {
     $parts = parse_url($url);
     $shop = strtolower($parts['host']) . (isset($parts['port']) ? ':' . $parts['port'] : '');
@@ -189,15 +218,15 @@ function ipresta_handover_page($title, $url, $lead, $button, $fields, $warn)
         . '<link rel="stylesheet" href="login.css"></head><body><div class="card">'
         . '<h1>' . $e($title) . '</h1><p>' . $e($lead) . '</p>'
         . '<p class="shop">' . $e($shop) . '</p>'
-        . '<form method="post" action="' . $e($url) . '">';
+        . '<p class="address">Full address: ' . $e($url) . '</p>'
+        . '<form method="post" action="' . $e($action !== '' ? $action : $url) . '">';
     foreach ($fields as $name => $value) {
         echo '<input type="hidden" name="' . $e($name) . '" value="' . $e($value) . '">';
     }
     echo '<button type="submit">' . $e($button) . '</button></form>';
-    if ($warn) {
+    if ($warn !== '') {
         echo '<p class="warn"><strong>Not your shop, or you did not start this from your own PrestaShop?</strong> '
-            . 'Do not press the button. Close this page. Nothing has been sent. You can also remove the app in '
-            . 'Seller Central under Apps and Services &rsaquo; Manage Your Apps.</p>';
+            . $warn . '</p>';
     }
     echo '</div></body></html>';
     exit;

@@ -11,6 +11,8 @@ module ZIP uploaded to PrestaShop Addons.**
 
 | File | Purpose |
 |---|---|
+| `start.php` | Where "Connect to Amazon" leads. Shows which shop asks, then sends the merchant to Amazon with a state signed for their browser. |
+| `connect-state.php` | Include only. Signs and checks that state: one browser, ten minutes, one use. Denied over HTTP. The eBay relay has an identical copy. |
 | `callback.php` | Amazon OAuth redirect URI. Exchanges the one-time code for the merchant's refresh token, then shows the merchant which shop asked and posts the token to it when they confirm. |
 | `token.php` | Merchant shops POST their refresh token here (hourly) and get a short-lived access token back. |
 | `schedule.php` | Shops register here to be called on a timer. Registration is verified by calling the shop back with a nonce before anything is stored. |
@@ -20,7 +22,7 @@ module ZIP uploaded to PrestaShop Addons.**
 ## Deploy (cPanel)
 
 1. In cPanel → File Manager, create the folder `public_html/spapi/`.
-2. Upload `callback.php`, `token.php`, `lwa.php`, `.htaccess`, `config.sample.php` into it.
+2. Upload `start.php`, `connect-state.php`, `callback.php`, `token.php`, `lwa.php`, `secrets.php`, `login.css`, `.htaccess`, `config.sample.php` into it.
 3. Copy `config.sample.php` to `config.php` and fill in:
    - `IPRESTA_LWA_CLIENT_ID` / `IPRESTA_LWA_CLIENT_SECRET` — from Solution
      Provider Portal → your app client → "View" credentials.
@@ -39,14 +41,23 @@ module ZIP uploaded to PrestaShop Addons.**
 ## Flow
 
 ```
-Merchant shop  ── "Connect to Amazon" ──▶  Seller Central consent page
+Merchant shop  ── "Connect to Amazon" ──▶  start.php (this server): "your shop?"
+start.php      ── signed state ──▶  Seller Central consent page
 Seller Central ── code + state ──▶  callback.php (this server)
+callback.php   ── checks signature, browser, age, first use
 callback.php   ── exchanges code using client secret ──▶ Amazon LWA
 callback.php   ── "Connect Amazon to <shop>?" ──▶ merchant confirms
 merchant       ── POST refresh_token ──▶  their shop (stores it)
 merchant shop  ── POST refresh_token to token.php (hourly) ──▶ access token
 merchant shop  ── all SP-API data calls go directly to Amazon
 ```
+
+`.htaccess` sets `IPRESTA_CONNECT_DIR`, where used links are marked: outside the
+web root, created on first use. Without it new connections are refused.
+
+Modules before 1.7.0 send the merchant straight to Amazon with an unsigned state.
+`callback.php` refuses that and asks them to update. Shops already connected are
+not affected. Release the module and deploy the relay together.
 
 ## The scheduler
 

@@ -7,11 +7,12 @@
  * refresh token (this requires our client secret, which only lives on this
  * server) and hand it to the merchant's shop, which stores it.
  *
- * WHO GETS THE TOKEN. The shop address arrives in "state", and anyone can
- * write a state: a forged consent link could name an attacker's address. The
- * relay cannot know which shops are genuine, but the merchant does. So nothing
- * is sent anywhere automatically. This page names the shop, and the token
- * leaves only when the merchant presses the button. It travels in a POST body,
+ * WHO GETS THE TOKEN. The shop address arrives in "state", which start.php
+ * signed for this browser. A state that is forged, expired, used or started in
+ * another browser is refused before the code is exchanged (connect-state.php).
+ * The relay still cannot know which shops are genuine, but the merchant does:
+ * this page names the shop, and the token leaves only when the merchant presses
+ * the button. It travels in a POST body,
  * never in a URL, so it stays out of access logs and browser history.
  *
  * Registered as the app's OAuth Redirect URI in the Solution Provider Portal.
@@ -22,27 +23,33 @@ require_once dirname(__FILE__) . '/lwa.php';
 // Holds a refresh token: never cached, by the browser or anything between.
 header('Cache-Control: no-store');
 header('Pragma: no-cache');
+ipresta_connect_one_host();
 
-$code = isset($_GET['spapi_oauth_code']) ? (string) $_GET['spapi_oauth_code'] : '';
-$state = isset($_GET['state']) ? (string) $_GET['state'] : '';
-$sellingPartnerId = isset($_GET['selling_partner_id']) ? (string) $_GET['selling_partner_id'] : '';
+$code = isset($_GET['spapi_oauth_code']) && is_string($_GET['spapi_oauth_code']) ? $_GET['spapi_oauth_code'] : '';
+$state = isset($_GET['state']) && is_string($_GET['state']) ? $_GET['state'] : '';
+$sellingPartnerId = isset($_GET['selling_partner_id']) && is_string($_GET['selling_partner_id']) ? $_GET['selling_partner_id'] : '';
 
-$decoded = ipresta_decode_state($state);
-if ($decoded === null) {
-    ipresta_error_page('Invalid request', 'The connection request is missing or malformed (bad state parameter).');
+$decoded = ipresta_connect_verify($state, 'consent', ipresta_state_key());
+if (!is_array($decoded)) {
+    ipresta_refuse($decoded);
+}
+// Once only, and before anything else happens with it.
+$first = ipresta_connect_use($decoded['id']);
+if ($first !== true) {
+    ipresta_refuse($first === false ? 'used' : 'storage');
 }
 
 // Merchant denied consent, or Amazon reported an error.
 if ($code === '') {
-    $reason = isset($_GET['error_description']) ? (string) $_GET['error_description']
-        : (isset($_GET['error']) ? (string) $_GET['error'] : 'Authorization was cancelled or no code was returned.');
+    $reason = isset($_GET['error_description']) && is_string($_GET['error_description']) ? $_GET['error_description']
+        : (isset($_GET['error']) && is_string($_GET['error']) ? $_GET['error'] : 'Authorization was cancelled or no code was returned.');
     ipresta_handover_page(
         'Amazon was not connected',
         $decoded['r'],
         'You can go back to your shop and try again:',
         'Return to my shop',
         array('mkpro_oauth_error' => $reason, 'nonce' => $decoded['n']),
-        false
+        ''
     );
 }
 
@@ -70,5 +77,6 @@ ipresta_handover_page(
         'selling_partner_id' => $sellingPartnerId,
         'nonce' => $decoded['n'],
     ),
-    true
+    'Do not press the button. Close this page. Nothing has been sent. You can also remove the app in '
+        . 'Seller Central under Apps and Services &rsaquo; Manage Your Apps.'
 );

@@ -1708,9 +1708,11 @@ class AmazonMarketplacePro extends Module
     /* ─────────────────── "Connect with Amazon" OAuth ─────────────────── */
 
     /**
-     * Send the merchant to the Seller Central consent page for our app.
-     * The relay (intellipresta.com) receives the code, exchanges it, and
-     * redirects back to this shop's oauth front controller with the token.
+     * Send the merchant to the relay (intellipresta.com), which asks them to
+     * confirm this shop and opens the Seller Central consent page for our app.
+     * The relay then exchanges Amazon's code and posts the token to this
+     * shop's oauth front controller. It signs the request for the merchant's
+     * browser, so the consent page is never linked to from here.
      *
      * The connection belongs to the selected shop: the nonce names it, and
      * the relay is told to return to that shop's own address.
@@ -1761,19 +1763,19 @@ class AmazonMarketplacePro extends Module
             : 'sellercentral-europe.amazon.com';
 
         $params = [
-            'application_id' => $appId,
+            'app' => $appId,
             'state' => $state,
-            'redirect_uri' => $relayUrl . '/callback.php',
+            'sc' => $domain,
         ];
         // Draft (unpublished) apps can only be authorized with version=beta.
         // Decided by the shipped constant rather than a per-shop setting, so
         // publishing the app is a release rather than a support request to
         // every merchant. See AmazonSpApiClient::oauthBeta().
         if (AmazonSpApiClient::oauthBeta()) {
-            $params['version'] = 'beta';
+            $params['beta'] = 1;
         }
 
-        Tools::redirect('https://' . $domain . '/apps/authorize/consent?' . http_build_query($params));
+        Tools::redirect($relayUrl . '/start.php?' . http_build_query($params));
     }
 
     /**

@@ -2,7 +2,7 @@
 #
 # Amazon's Key Security Control Guidance, Network Protection 1.1, asks what
 # restricts public access to file servers and developer endpoints. This is part
-# of that answer: only the three endpoints that need to be reachable are, and
+# of that answer: only the endpoints that need to be reachable are, and
 # everything else in this directory is refused.
 #
 # Verify after deploying - each of these must answer 403:
@@ -10,13 +10,14 @@
 #   https://intellipresta.com/spapi/secrets.php
 #   https://intellipresta.com/spapi/secret-tool.php
 #   https://intellipresta.com/spapi/log-archive.php
+#   https://intellipresta.com/spapi/connect-state.php
 
 # No directory listing.
 Options -Indexes
 
 # Configuration, crypto helpers and the CLI tools are never served.
 # Both tools also refuse to run outside CLI, so this is defence in depth.
-<FilesMatch "^(config\.php|config\.sample\.php|secrets\.php|secret-tool\.php|log-archive\.php|schedule-run\.php|schedule-store\.php)$">
+<FilesMatch "^(config\.php|config\.sample\.php|secrets\.php|secret-tool\.php|log-archive\.php|connect-state\.php|schedule-run\.php|schedule-store\.php)$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>
@@ -71,11 +72,13 @@ Options -Indexes
 # callback.php posts the result to the merchant's own shop, whose address is
 # different for every merchant, so its form may leave this site. It is still
 # HTTPS only (plus a shop on the merchant's own computer), without scripts.
-<Files "callback.php">
+# start.php posts to itself and is then redirected to Amazon, which browsers
+# count as the form leaving the site too.
+<FilesMatch "^(callback|start)\.php$">
     <IfModule mod_headers.c>
         Header always set Content-Security-Policy "default-src 'none'; base-uri 'none'; form-action https: http://localhost:* http://127.0.0.1:*; frame-ancestors 'none'; img-src 'self'; style-src 'self'; script-src 'none'"
     </IfModule>
-</Files>
+</FilesMatch>
 
 # Same, for hosts that route this through PHP rather than mod_headers.
 <IfModule mod_php.c>
@@ -125,3 +128,6 @@ Options -Indexes
 
 # Where schedule-store.php keeps the registry (outside the web root). Not a secret.
 SetEnv IPRESTA_SCHEDULE_DIR /home/inteylip/ipresta-schedule
+
+# Where connect-state.php marks used connection links (outside the web root).
+SetEnv IPRESTA_CONNECT_DIR /home/inteylip/ipresta-connect
