@@ -259,13 +259,14 @@ class AmazonSpApiClient
      * The token relay base, the same for every shop. Not the shop's cron
      * address for the IntelliPresta scheduler: that is AMZPRO_RELAY_CRON_URL.
      *
-     * @return string the configured relay base URL, falling back to the built-in default
+     * @return string
      */
     public static function relayUrl()
     {
-        $v = trim((string) AmzproShop::get('AMZPRO_RELAY_URL'));
-
-        return ($v !== '') ? rtrim($v, '/') : self::$DEFAULT_RELAY_URL;
+        // Fixed in the code: the shop's refresh token is sent there, so a
+        // change in the database must not be able to move it. A test shop can
+        // name another relay in config/defines_custom.inc.php.
+        return defined('_AMZPRO_RELAY_URL_') ? rtrim(_AMZPRO_RELAY_URL_, '/') : self::$DEFAULT_RELAY_URL;
     }
 
     /**
@@ -602,24 +603,24 @@ class AmazonSpApiClient
             $sandbox = self::tokenIsSandbox($this->idShop);
         }
 
-        $res = $this->httpRaw(
-            'POST',
-            $this->tokenRelayUrl . '/token.php',
-            http_build_query([
-                'refresh_token' => $this->refreshToken,
-                'sandbox' => $sandbox ? '1' : '',
-            ]),
-            [
-                'Content-Type: application/x-www-form-urlencoded',
-                'Accept: application/json',
-            ]
-        );
+        $cached = $this->cachedAccessToken($sandbox);
+        if ($cached !== '') {
+            $this->accessToken = $cached;
+            $this->accessFromCache = true;
 
-        if ($res === false) {
-            return false; // transport error, lastError already set
+            return true;
         }
 
-        $data = json_decode($res['body'], true);
+        $data = $this->askRelay($sandbox, time());
+        if (isset($data['data']['error'], $data['data']['now']) && $data['data']['error'] === 'clock') {
+            // This server's clock is wrong: sign with the relay's time.
+            $data = $this->askRelay($sandbox, (int) $data['data']['now']);
+        }
+        if ($data === false) {
+            return false; // transport error, lastError already set
+        }
+        $res = $data;
+        $data = $res['data'];
 
         if ($res['status'] >= 400 || !is_array($data) || !isset($data['access_token'])) {
             $err = isset($data['error']) ? $data['error'] : 'relay_error';
@@ -630,8 +631,79 @@ class AmazonSpApiClient
         }
 
         $this->accessToken = $data['access_token'];
+        $this->accessFromCache = false;
+        AmzproShop::set('AMZPRO_ACCESS_CACHE', json_encode([
+            'for' => $this->accessCacheId($sandbox),
+            'token' => $data['access_token'],
+            'until' => time() + (isset($data['expires_in']) ? (int) $data['expires_in'] : 3600) - 300,
+        ]), $this->cacheShop());
 
         return true;
+    }
+
+    /**
+     * Where the shop's own key for the relay is kept, next to the refresh
+     * token it belongs to.
+     *
+     * @return string
+     */
+    public static function relayKeyKey($sandbox = null)
+    {
+        return self::refreshTokenKey($sandbox) === 'AMZPRO_REFRESH_TOKEN_SANDBOX'
+            ? 'AMZPRO_RELAY_KEY_SANDBOX' : 'AMZPRO_RELAY_KEY';
+    }
+
+    /**
+     * One request to the relay's token service. It is signed with the key the
+     * relay gave this shop when it was connected, so that a refresh token
+     * alone is of no use to someone else. Shops connected before 1.7.0 have no
+     * key and are asked for none.
+     *
+     * @return array|false status, body and the decoded data
+     */
+    private function askRelay($sandbox, $now)
+    {
+        $fields = [
+            'refresh_token' => $this->refreshToken,
+            'sandbox' => $sandbox ? '1' : '',
+        ];
+        $key = (string) AmzproShop::get($sandbox ? 'AMZPRO_RELAY_KEY_SANDBOX' : 'AMZPRO_RELAY_KEY', $this->cacheShop());
+        if ($key !== '') {
+            $fields['ts'] = $now;
+            $fields['sig'] = hash_hmac('sha256', $now . '|' . hash('sha256', $this->refreshToken), $key);
+        }
+        $res = $this->httpRaw('POST', $this->tokenRelayUrl . '/token.php', http_build_query($fields), [
+            'Content-Type: application/x-www-form-urlencoded',
+            'Accept: application/json',
+        ]);
+        if ($res === false) {
+            return false;
+        }
+        $res['data'] = json_decode($res['body'], true);
+
+        return $res;
+    }
+
+    /** The access token of the last hour, if it belongs to this connection. */
+    private function cachedAccessToken($sandbox)
+    {
+        $c = json_decode((string) AmzproShop::get('AMZPRO_ACCESS_CACHE', $this->cacheShop()), true);
+        if (!is_array($c) || empty($c['for']) || empty($c['token']) || empty($c['until'])
+            || $c['for'] !== $this->accessCacheId($sandbox) || (int) $c['until'] < time()) {
+            return '';
+        }
+
+        return (string) $c['token'];
+    }
+
+    private function accessCacheId($sandbox)
+    {
+        return hash('sha256', ($sandbox ? 's' : 'p') . $this->refreshToken . $this->tokenRelayUrl);
+    }
+
+    private function cacheShop()
+    {
+        return $this->idShop ? (int) $this->idShop : AmzproShop::actingId();
     }
 
     /**
@@ -669,6 +741,17 @@ class AmazonSpApiClient
         $res = $this->httpRaw($method, $url, $payload, $headers);
         if ($res === false) {
             return false;
+        }
+        if ($this->accessFromCache && ($res['status'] === 401 || $res['status'] === 403)) {
+            // Refused with a kept token: ask for a new one and try once more.
+            $this->accessFromCache = false;
+            $this->accessToken = null;
+            AmzproShop::set('AMZPRO_ACCESS_CACHE', '', $this->cacheShop());
+            if ($this->authenticate()) {
+                $headers[0] = 'x-amz-access-token: ' . $this->accessToken;
+                $again = $this->httpRaw($method, $url, $payload, $headers);
+                $res = $again === false ? $res : $again;
+            }
         }
 
         $decoded = json_decode($res['body'], true);

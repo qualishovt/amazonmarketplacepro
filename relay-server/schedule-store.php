@@ -65,6 +65,14 @@ class ScheduleStore
         $this->save($all);
     }
 
+    /** @return array|null one registration */
+    public function get($cronUrl)
+    {
+        $all = $this->all();
+
+        return isset($all[$cronUrl]) ? $all[$cronUrl] : null;
+    }
+
     public function remove($cronUrl)
     {
         $all = $this->all();
@@ -95,41 +103,163 @@ class ScheduleStore
      */
     public static function rejectUrl($url)
     {
+        $checked = self::check($url);
+
+        return is_array($checked) ? null : $checked;
+    }
+
+    /**
+     * Check an address and say which machine it is. Done again before every
+     * call, and the call goes to exactly the address that was checked (see
+     * request()): a name that points elsewhere a moment later changes nothing.
+     *
+     * @return array|string array(host, ip), or the reason to refuse
+     */
+    public static function check($url)
+    {
+        if (preg_match('/[\x00-\x20\x7f-\xff\\\\]/', (string) $url)) {
+            return 'That does not look like a URL.';
+        }
         $parts = parse_url($url);
         if (!$parts || empty($parts['scheme']) || empty($parts['host'])) {
             return 'That does not look like a URL.';
+        }
+        if (isset($parts['user']) || isset($parts['pass'])) {
+            return 'The address must not contain a user name or password.';
+        }
+        if (isset($parts['port']) && (int) $parts['port'] !== 443) {
+            return 'The shop must use the standard HTTPS port.';
         }
         if (Tools_strtolower($parts['scheme']) !== 'https') {
             // The token travels in the query string on every call.
             return 'The shop must be reachable over HTTPS.';
         }
 
-        $host = $parts['host'];
+        $host = Tools_strtolower(trim($parts['host'], '[]'));
         $ips = array();
         if (filter_var($host, FILTER_VALIDATE_IP)) {
             $ips[] = $host;
         } else {
-            $resolved = @gethostbynamel($host);
-            if (!$resolved) {
+            $ips = @gethostbynamel($host);
+            $ips = is_array($ips) ? $ips : array();
+            // IPv6 too: one private address among them is enough to refuse.
+            foreach ((array) @dns_get_record($host, DNS_AAAA) as $record) {
+                if (isset($record['ipv6'])) {
+                    $ips[] = $record['ipv6'];
+                }
+            }
+            if (!$ips) {
                 return 'That host name does not resolve.';
             }
-            $ips = $resolved;
         }
 
         foreach ($ips as $ip) {
-            // Private, loopback and link-local addresses are refused: without
-            // this the scheduler would happily make requests into whatever
-            // network it happens to sit in, on someone else's instruction.
-            if (!filter_var(
-                $ip,
-                FILTER_VALIDATE_IP,
-                FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE
-            )) {
+            // Without this the scheduler would happily make requests into
+            // whatever network it happens to sit in, on someone else's
+            // instruction.
+            if (!self::isPublicIp($ip)) {
                 return 'That address is not reachable from the public internet.';
             }
         }
 
-        return null;
+        return array($host, $ips[0]);
+    }
+
+    /**
+     * @param string $ip
+     * @return bool
+     */
+    public static function isPublicIp($ip)
+    {
+        $bin = @inet_pton($ip);
+        if ($bin === false) {
+            return false;
+        }
+        $v4 = array('0.0.0.0/8', '10.0.0.0/8', '100.64.0.0/10', '127.0.0.0/8', '169.254.0.0/16', '172.16.0.0/12',
+            '192.0.0.0/24', '192.0.2.0/24', '192.88.99.0/24', '192.168.0.0/16', '198.18.0.0/15', '198.51.100.0/24',
+            '203.0.113.0/24', '224.0.0.0/4', '240.0.0.0/4');
+        if (strlen($bin) === 4) {
+            foreach ($v4 as $range) {
+                if (self::inRange($bin, $range)) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+        // Only global unicast, without the parts of it that carry an IPv4
+        // address inside (6to4, Teredo), documentation and benchmarking.
+        if (!self::inRange($bin, '2000::/3')) {
+            return false;
+        }
+        foreach (array('2001::/23', '2001:db8::/32', '2002::/16', '3fff::/20') as $range) {
+            if (self::inRange($bin, $range)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static function inRange($bin, $range)
+    {
+        list($net, $bits) = explode('/', $range);
+        $net = inet_pton($net);
+        $full = (int) ($bits / 8);
+        if (substr($bin, 0, $full) !== substr($net, 0, $full)) {
+            return false;
+        }
+        $rest = $bits % 8;
+
+        return $rest === 0 || (ord($bin[$full]) >> (8 - $rest)) === (ord($net[$full]) >> (8 - $rest));
+    }
+
+    /**
+     * Call a shop's cron address. The token travels in a header, where access
+     * logs do not record it. Modules before 1.7.0 do not read the header and
+     * answer 403; they are asked again with the token in the address.
+     *
+     * @param string $url
+     * @param string $token
+     * @param array  $params  query parameters, e.g. action
+     * @param int    $timeout
+     * @return array array(body|false, HTTP status, error)
+     */
+    public static function request($url, $token, array $params, $timeout)
+    {
+        $checked = self::check($url);
+        if (!is_array($checked)) {
+            return array(false, 0, $checked);
+        }
+        $sep = strpos($url, '?') === false ? '?' : '&';
+        $answer = self::send($url . $sep . http_build_query($params), $checked,
+            array('X-Amzpro-Token: ' . preg_replace('/[^\x21-\x7e]/', '', $token)), $timeout);
+        if ($answer[1] === 403) {
+            $answer = self::send($url . $sep . http_build_query(array('token' => $token) + $params), $checked, array(), $timeout);
+        }
+
+        return $answer;
+    }
+
+    private static function send($url, array $checked, array $headers, $timeout)
+    {
+        list($host, $ip) = $checked;
+        $ch = curl_init($url);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_TIMEOUT, $timeout);
+        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);
+        curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);   // a redirect could leave the checks behind
+        curl_setopt($ch, CURLOPT_PROTOCOLS, CURLPROTO_HTTPS);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+        // The address that was checked, not another lookup of the name.
+        curl_setopt($ch, CURLOPT_RESOLVE, array($host . ':443:' . (strpos($ip, ':') === false ? $ip : '[' . $ip . ']')));
+        $body = curl_exec($ch);
+        $out = array($body, (int) curl_getinfo($ch, CURLINFO_HTTP_CODE), curl_error($ch));
+        curl_close($ch);
+
+        return $out;
     }
 
     protected function fail($message)

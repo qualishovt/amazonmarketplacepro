@@ -62,6 +62,16 @@ class AmazonTaskRunner
      */
     public function run($action)
     {
+        // One run of a task per shop at a time, whoever starts it: cron, the
+        // scheduler or a button. Claims inside the tasks cover the buttons
+        // that do not come through here.
+        return AmzproLock::run('task:' . $this->shopId() . ':' . Tools::substr((string) $action, 0, 60), function () use ($action) {
+            return $this->runTask($action);
+        }, ['success' => true, 'action' => $action, 'skipped' => 'another run is in progress'], 1800);
+    }
+
+    private function runTask($action)
+    {
         switch ($action) {
             case 'import_orders':
                 return $this->actionImportOrders();
@@ -516,14 +526,16 @@ class AmazonTaskRunner
         $sync = new AmazonProductSync($client, $this->getMarketplaceId(), $sellerId);
         $sync->setMock($useMock);
         $sync->syncPrestashopSide();
-        $collected = $sync->collectFeedMessages(500);
-
         $feeds = new AmazonFeedManager($client, $this->getMarketplaceId(), $sellerId);
         $feeds->setMock($useMock);
 
         $submitted = null;
+        $collected = $feeds->collectAndSubmit($sync);
+        if ($collected === false) {
+            return ['success' => true, 'action' => 'process_feeds', 'skipped' => 'another run is in progress'];
+        }
         if (!empty($collected['messages'])) {
-            $submitted = $feeds->submitListingsFeed($collected['messages']);
+            $submitted = $collected['feed_id'];
         }
 
         return [
@@ -725,6 +737,8 @@ class AmazonTaskRunner
     {
         $success = isset($result['success']) && $result['success'] ? 1 : 0;
         $message = isset($result['error']) ? (string) $result['error'] : 'OK';
+        // No buyer data in the log, as in logActivity().
+        $message = AmzproShop::maskEmails($message);
         $now = date('Y-m-d H:i:s');
 
         Db::getInstance()->execute(

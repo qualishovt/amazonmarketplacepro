@@ -126,6 +126,13 @@ class AmazonFeesTracker
             // Store individual fee records
             $totalFees = 0;
             $now = date('Y-m-d H:i:s');
+            if (!AmzproLock::acquire('fees:' . $amazonId, 120)) {
+                continue;
+            }
+            // Amazon's answer is the complete list for the order, so it
+            // replaces what an earlier or parallel run stored.
+            Db::getInstance()->execute('DELETE FROM `' . _DB_PREFIX_ . 'amazonmarketplacepro_order_fee`
+                WHERE `amazon_order_id` = \'' . pSQL($amazonId) . '\' AND `id_shop` = ' . (int) $order['id_shop']);
 
             foreach ($fees as $fee) {
                 $feeAmount = (float) $fee['amount'];
@@ -157,6 +164,7 @@ class AmazonFeesTracker
                    AND `id_shop` = ' . (int) $order['id_shop']
             );
 
+            AmzproLock::release('fees:' . $amazonId);
             ++$summary['updated'];
         }
 

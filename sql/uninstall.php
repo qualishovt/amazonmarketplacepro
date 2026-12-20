@@ -13,6 +13,7 @@ if (!defined('_PS_VERSION_')) {
 $sql = [];
 
 $sql[] = 'DROP TABLE IF EXISTS `' . _DB_PREFIX_ . 'amzpro_scheduled_task`';
+$sql[] = 'DROP TABLE IF EXISTS `' . _DB_PREFIX_ . 'amzpro_lock`';
 $sql[] = 'DROP TABLE IF EXISTS `' . _DB_PREFIX_ . 'amazonmarketplacepro_reservation`';
 $sql[] = 'DROP TABLE IF EXISTS `' . _DB_PREFIX_ . 'amazonmarketplacepro_refund`';
 $sql[] = 'DROP TABLE IF EXISTS `' . _DB_PREFIX_ . 'amazonmarketplacepro_pt_schema`';

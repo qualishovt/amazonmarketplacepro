@@ -187,7 +187,9 @@ class AmazonOrderCreator
             }
 
             $result = $this->createOneOrder($row);
-            if ($result === 'pending_stock') {
+            if ($result === 'taken') {
+                ++$summary['skipped'];
+            } elseif ($result === 'pending_stock') {
                 ++$summary['pending'];
                 $this->notices[] = sprintf(
                     AmazonI18n::get()->l('%1$s: moved to Pending Orders (%2$s)', 'amazonordercreator'),
@@ -215,7 +217,8 @@ class AmazonOrderCreator
      * @param bool $force Skip the out-of-stock gate (Pending Orders "create anyway")
      *
      * @return int|string|false PS order ID on success, 'pending_stock' when the
-     *                          order was parked in Pending Orders, false on failure
+     *                          order was parked in Pending Orders, 'taken' when
+     *                          another request creates or created it, false on failure
      */
     public function createOneOrder($stagedOrder, $force = false)
     {
@@ -231,9 +234,27 @@ class AmazonOrderCreator
             return false;
         }
 
-        return AmzproShop::runInShop($idShop, function ($idShop) use ($stagedOrder, $force) {
-            return $this->createInShop($stagedOrder, $force, $idShop);
-        });
+        // One request at a time per Amazon order: cron, the scheduler and the
+        // back office buttons can all arrive here together.
+        $idStaged = (int) $stagedOrder['id_amazonmarketplacepro_order'];
+
+        return AmzproLock::run('order:' . $idStaged, function () use ($stagedOrder, $force, $idShop, $idStaged) {
+            // The row was read before the lock; another request may have
+            // created the order since.
+            $now = Db::getInstance()->executeS('SELECT `id_order`, `import_status`
+                FROM `' . _DB_PREFIX_ . 'amazonmarketplacepro_order`
+                WHERE `id_amazonmarketplacepro_order` = ' . $idStaged, true, false);
+            if (empty($now) || (int) $now[0]['id_order'] > 0
+                || !in_array($now[0]['import_status'], ['imported', 'pending_stock'], true)) {
+                $this->lastError = AmzproLock::busyMessage();
+
+                return 'taken';
+            }
+
+            return AmzproShop::runInShop($idShop, function ($idShop) use ($stagedOrder, $force) {
+                return $this->createInShop($stagedOrder, $force, $idShop);
+            });
+        }, 'taken');
     }
 
     /**
@@ -619,6 +640,14 @@ class AmazonOrderCreator
 
             return false;
         }
+
+        // Linked to the Amazon order at once: should anything below fail, the
+        // next run must not create the order a second time.
+        Db::getInstance()->execute(
+            'UPDATE `' . _DB_PREFIX_ . 'amazonmarketplacepro_order`
+             SET `id_order` = ' . (int) $order->id . '
+             WHERE `id_amazonmarketplacepro_order` = ' . $idStaged . ' AND `id_shop` = ' . (int) $idShop
+        );
 
         // 7. Create OrderDetail for each matched item (with tax)
         foreach ($items as $it) {

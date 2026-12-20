@@ -109,7 +109,17 @@ class AmazonMultiMarketplace
                 ORDER BY `id_shop` ASC, `marketplace_name` ASC';
         $rows = Db::getInstance()->executeS($sql);
 
-        return is_array($rows) ? $rows : [];
+        return is_array($rows) ? array_map([$this, 'readCredentials'], $rows) : [];
+    }
+
+    /** The credentials of a stored row, readable. */
+    private function readCredentials($row)
+    {
+        foreach (['client_secret', 'refresh_token'] as $col) {
+            $row[$col] = (string) AmzproCrypto::decrypt($row[$col], 'marketplace.' . $col);
+        }
+
+        return $row;
     }
 
     /**
@@ -125,11 +135,13 @@ class AmazonMultiMarketplace
     {
         $idShop = $idShop ? (int) $idShop : AmzproShop::actingId();
 
-        return Db::getInstance()->getRow(
+        $row = Db::getInstance()->getRow(
             'SELECT * FROM `' . _DB_PREFIX_ . 'amazonmarketplacepro_marketplace_config`
              WHERE ' . AmzproShop::sqlWhere('', $idShop) . '
                AND `marketplace_id` = \'' . pSQL($marketplaceId) . '\''
         );
+
+        return $row ? $this->readCredentials($row) : false;
     }
 
     /**
@@ -192,8 +204,8 @@ class AmazonMultiMarketplace
                 \'' . pSQL($marketplaceId) . '\',
                 \'' . pSQL($name) . '\',
                 \'' . pSQL(isset($data['client_id']) ? $data['client_id'] : '') . '\',
-                \'' . pSQL(isset($data['client_secret']) ? $data['client_secret'] : '') . '\',
-                \'' . pSQL(isset($data['refresh_token']) ? $data['refresh_token'] : '') . '\',
+                \'' . pSQL(AmzproCrypto::encrypt(isset($data['client_secret']) ? $data['client_secret'] : '', 'marketplace.client_secret')) . '\',
+                \'' . pSQL(AmzproCrypto::encrypt(isset($data['refresh_token']) ? $data['refresh_token'] : '', 'marketplace.refresh_token')) . '\',
                 \'' . pSQL(isset($data['seller_id']) ? $data['seller_id'] : '') . '\',
                 ' . $active . ',
                 ' . (int) (isset($data['default_carrier']) ? $data['default_carrier'] : 0) . ',
@@ -633,11 +645,15 @@ class AmazonMultiMarketplace
         }
 
         require_once dirname(__FILE__) . '/AmazonFeedManager.php';
-        $collected = $sync->collectFeedMessages(500);
         $feeds = new AmazonFeedManager($client, $mpId, $sellerId);
         $feeds->setMock($useMock);
-        $feedId = empty($collected['messages']) ? false : $feeds->submitListingsFeed($collected['messages']);
-        if ($feedId === false && $feeds->getLastError()) {
+        $collected = $feeds->collectAndSubmit($sync);
+        if ($collected === false) {
+            $this->notices[] = AmzproLock::busyMessage();
+            $collected = ['messages' => [], 'feed_id' => false];
+        }
+        $feedId = $collected['feed_id'];
+        if ($feedId === false && !empty($collected['messages']) && $feeds->getLastError()) {
             $this->notices[] = $feeds->getLastError();
         }
 

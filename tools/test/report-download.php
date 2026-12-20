@@ -36,7 +36,7 @@ try {
     $add('ZZR4', 'DONE', $inside, $idShop + 1000);
 
     $f = AmazonReportManager::reportFile('ZZR1');
-    check('finished report: its file', [$f['path'] === realpath($inside), $f['name']], [true, 'amazon-merchant-listings-all-ZZR1.tsv']);
+    check('finished report: its file', [$f['content'], $f['name']], [file_get_contents($inside), 'amazon-merchant-listings-all-ZZR1.tsv']);
     check('still processing: nothing to download', AmazonReportManager::reportFile('ZZR2'), null);
     check('a stored path outside data/reports is refused', AmazonReportManager::reportFile('ZZR3'), null);
     check('another shop\'s report is refused', AmazonReportManager::reportFile('ZZR4'), null);

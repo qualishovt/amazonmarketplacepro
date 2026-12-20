@@ -96,8 +96,18 @@ try {
     check('more shipping than paid: refused', $err !== null, true);
     list($err) = AmazonRefundManager::validate($data, ['reason' => 'CustomerReturn']);
     check('nothing to refund: refused', $err !== null, true);
-    list($err, $req) = AmazonRefundManager::validate($data, ['items' => [$code => '19,95'], 'shipping' => '4.95', 'extra' => '1', 'reason' => 'CustomerReturn']);
-    check('full refund accepted', [$err, $req['total']], [null, 25.90]);
+    list($err, $req) = AmazonRefundManager::validate($data, ['items' => [$code => '19,95'], 'shipping' => '4.95', 'reason' => 'CustomerReturn']);
+    check('full refund accepted', [$err, $req['total']], [null, 24.90]);
+    list($err) = AmazonRefundManager::validate($data, ['items' => [$code => '19,95'], 'shipping' => '4.95', 'extra' => '1', 'reason' => 'CustomerReturn']);
+    check('additional refund beyond the order total: refused', $err !== null, true);
+    list($err) = AmazonRefundManager::validate($data, ['extra' => '1000', 'reason' => 'GeneralAdjustment']);
+    check('1000 goodwill on a 24.90 order: refused', $err !== null, true);
+    foreach (['Canceled', 'Pending', 'Unfulfillable'] as $status) {
+        list($err) = AmazonRefundManager::validate(['order_status' => $status] + $data, ['extra' => '1', 'reason' => 'GeneralAdjustment']);
+        check('refund of a ' . $status . ' order: refused', $err !== null, true);
+    }
+    list($err, $req) = AmazonRefundManager::validate($data, ['items' => [$code => '18,95'], 'shipping' => '4.95', 'extra' => '1', 'reason' => 'CustomerReturn']);
+    check('additional refund within the order total', [$err, $req['total']], [null, 24.90]);
 
     // The feed.
     $xml = AmazonRefundManager::buildXml('AJAB7RSIP6LCN', $amazonId, $data, $req);
@@ -111,7 +121,7 @@ try {
     foreach ($item->ItemPriceAdjustments->Component as $c) {
         $components[(string) $c->Type] = (string) $c->Amount . ' ' . (string) $c->Amount['currency'];
     }
-    check('feed: amounts', $components, ['Principal' => '19.95 EUR', 'Shipping' => '4.95 EUR', 'Goodwill' => '1.00 EUR']);
+    check('feed: amounts', $components, ['Principal' => '18.95 EUR', 'Shipping' => '4.95 EUR', 'Goodwill' => '1.00 EUR']);
 
     // Shipping only still goes on an item line.
     list($err, $req2) = AmazonRefundManager::validate($data, ['shipping' => '4.95', 'reason' => 'GeneralAdjustment']);

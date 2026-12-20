@@ -46,6 +46,8 @@ if (!defined('_PS_VERSION_')) {
 }
 
 require_once dirname(__FILE__) . '/AmazonI18n.php';
+require_once dirname(__FILE__) . '/AmzproCrypto.php';
+require_once dirname(__FILE__) . '/AmzproLock.php';
 
 class AmzproShop
 {
@@ -57,7 +59,6 @@ class AmzproShop
         'AMZPRO_OAUTH_BETA',
         'AMZPRO_LWA_APP_ID',
         'AMZPRO_LWA_APP_ID_SANDBOX',
-        'AMZPRO_RELAY_URL',
         'AMZPRO_SHOP_SCHEMA',
     ];
 
@@ -73,7 +74,6 @@ class AmzproShop
         'AMZPRO_OAUTH_NONCE',
         'AMZPRO_OAUTH_RETURN_URL',
         'AMZPRO_CRON_TOKEN',
-        'AMZPRO_CRON_LOCK',
         'AMZPRO_RELAY_REGISTERED',
         'AMZPRO_RELAY_ERROR',
         'AMZPRO_RELAY_SINCE',
@@ -83,6 +83,23 @@ class AmzproShop
         'AMZPRO_ORDER_MARKETPLACES',
         // 1.6.32: shipping templates and GPSR fields per marketplace.
         'AMZPRO_OFFER_OPTIONS',
+        // 1.7.0: the shop's own key for our token service, and the access
+        // token it last gave, kept for the hour it is valid.
+        'AMZPRO_RELAY_KEY',
+        'AMZPRO_RELAY_KEY_SANDBOX',
+        'AMZPRO_ACCESS_CACHE',
+    ];
+
+    /** Settings stored encrypted (AmzproCrypto). get() and set() see to it. */
+    public static $secretKeys = [
+        'AMZPRO_REFRESH_TOKEN',
+        'AMZPRO_REFRESH_TOKEN_SANDBOX',
+        'AMZPRO_CLIENT_SECRET',
+        'AMZPRO_CRON_TOKEN',
+        'AMZPRO_IMAP_PASSWORD',
+        'AMZPRO_RELAY_KEY',
+        'AMZPRO_RELAY_KEY_SANDBOX',
+        'AMZPRO_ACCESS_CACHE',
     ];
 
     /**
@@ -194,7 +211,7 @@ class AmzproShop
     ];
 
     /** The schema version ensureSchema() brings the tables to. */
-    public static $SCHEMA = '1.6.32';
+    public static $SCHEMA = '1.7.0';
 
     /** @var Context|null The module's context, handed over by its constructor */
     private static $context;
@@ -338,6 +355,36 @@ class AmzproShop
      */
     public static function get($key, $idShop = null)
     {
+        $value = self::getStored($key, $idShop);
+        if ($value === false || !in_array($key, self::$secretKeys, true)) {
+            return $value;
+        }
+        $plain = AmzproCrypto::decrypt($value, $key);
+
+        // Unreadable counts as not set: the shop then shows as not connected.
+        return $plain === false ? '' : $plain;
+    }
+
+    /**
+     * A credential is stored that can no longer be read, because the shop's
+     * security key (_COOKIE_KEY_) changed, e.g. when the shop was moved.
+     *
+     * @return bool
+     */
+    public static function hasUnreadableSecret($idShop = null)
+    {
+        foreach (['AMZPRO_REFRESH_TOKEN', 'AMZPRO_CLIENT_SECRET', 'AMZPRO_CRON_TOKEN', 'AMZPRO_IMAP_PASSWORD'] as $key) {
+            if (AmzproCrypto::decrypt(self::getStored($key, $idShop), $key) === false) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** get() without decrypting. */
+    protected static function getStored($key, $idShop)
+    {
         if (in_array($key, self::$globalKeys, true)) {
             return Configuration::getGlobalValue($key);
         }
@@ -366,6 +413,16 @@ class AmzproShop
      */
     public static function set($key, $value, $idShop = null, $html = false)
     {
+        if (in_array($key, self::$secretKeys, true)) {
+            // Two encryptions of one value differ, so the comparison with the
+            // stored one further down has to happen here.
+            if ((string) $value !== '' && (string) self::get($key, $idShop) === (string) $value
+                && AmzproCrypto::isEncrypted(self::getStored($key, $idShop))
+                && !in_array($key, self::$ownKeys, true)) {
+                return true;
+            }
+            $value = AmzproCrypto::encrypt($value, $key);
+        }
         if (in_array($key, self::$globalKeys, true)) {
             return Configuration::updateGlobalValue($key, $value, $html);
         }
@@ -555,6 +612,12 @@ class AmzproShop
         }
     }
 
+    /** Replace every e-mail address in a log message. */
+    public static function maskEmails($message)
+    {
+        return preg_replace('/[^\s@<>()\[\]"\',;:]+@[^\s@<>()\[\]"\',;:]+\.[a-z]{2,}/i', '[e-mail removed]', (string) $message);
+    }
+
     /* ─────────────────── SQL ─────────────────── */
 
     /**
@@ -692,10 +755,62 @@ class AmzproShop
             }
         }
 
+        if (!self::encryptStoredSecrets()) {
+            return false;
+        }
+
         Configuration::updateGlobalValue('AMZPRO_SHOP_SCHEMA', self::$SCHEMA);
         $done = true;
 
         return true;
+    }
+
+    /**
+     * Encrypt credentials stored before 1.7.0, for every shop.
+     *
+     * @return bool
+     */
+    protected static function encryptStoredSecrets()
+    {
+        $db = Db::getInstance();
+        $ok = true;
+        $names = [];
+        foreach (self::$secretKeys as $key) {
+            $names[] = '\'' . pSQL($key) . '\'';
+        }
+        $rows = $db->executeS('SELECT `id_configuration`, `name`, `value` FROM `' . _DB_PREFIX_ . 'configuration`
+            WHERE `name` IN (' . implode(', ', $names) . ') AND `value` <> \'\'');
+        foreach ((array) $rows as $row) {
+            if (!AmzproCrypto::isEncrypted($row['value'])) {
+                $ok = $db->execute('UPDATE `' . _DB_PREFIX_ . 'configuration`
+                    SET `value` = \'' . pSQL(AmzproCrypto::encrypt($row['value'], $row['name'])) . '\'
+                    WHERE `id_configuration` = ' . (int) $row['id_configuration']) && $ok;
+            }
+        }
+        Configuration::loadConfiguration();
+
+        if (self::tableExists('amazonmarketplacepro_marketplace_config')) {
+            // Encrypted values are longer.
+            $ok = $db->execute('ALTER TABLE `' . _DB_PREFIX_ . 'amazonmarketplacepro_marketplace_config`
+                MODIFY `client_secret` VARCHAR(1024) NOT NULL DEFAULT \'\',
+                MODIFY `refresh_token` VARCHAR(2048) NOT NULL DEFAULT \'\'') && $ok;
+            $rows = $db->executeS('SELECT `id_shop`, `marketplace_id`, `client_secret`, `refresh_token`
+                FROM `' . _DB_PREFIX_ . 'amazonmarketplacepro_marketplace_config`');
+            foreach ((array) $rows as $row) {
+                $set = [];
+                foreach (['client_secret', 'refresh_token'] as $col) {
+                    if ($row[$col] !== '' && !AmzproCrypto::isEncrypted($row[$col])) {
+                        $set[] = '`' . bqSQL($col) . '` = \'' . pSQL(AmzproCrypto::encrypt($row[$col], 'marketplace.' . $col)) . '\'';
+                    }
+                }
+                if ($ok && $set) {
+                    $ok = $db->execute('UPDATE `' . _DB_PREFIX_ . 'amazonmarketplacepro_marketplace_config` SET ' . implode(', ', $set) . '
+                        WHERE `id_shop` = ' . (int) $row['id_shop'] . ' AND `marketplace_id` = \'' . pSQL($row['marketplace_id']) . '\'');
+                }
+            }
+        }
+
+        return (bool) $ok;
     }
 
     /**

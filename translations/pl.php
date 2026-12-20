@@ -650,6 +650,7 @@ $_MODULE['<{amazonmarketplacepro}prestashop>configure_5dcfc8b3e277e63e35c78e83f4
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_2d13df6f8b5e4c5af9f87e0dc39df69d'] = 'Oczekujące';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_e6f641ae8ac72385a9556588b0cac77c'] = 'Przetworzone';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_cc61945cbbf46721a053467c395c666f'] = 'Zwrócono środki';
+$_MODULE['<{amazonmarketplacepro}prestashop>configure_fc8825b72859a8128f91e50214d9ba36'] = 'Sprawdź ręcznie';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_667074b970db01f5235204c15d8c6371'] = 'Nie zaimportowano jeszcze żadnych zwrotów.';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_c2241488f9dfa297b1e361ab09cfa574'] = 'Wiele kont';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_28f06966dcb45a5b287d0a09eb5995c7'] = 'Zapasy FBA';
@@ -703,6 +704,7 @@ $_MODULE['<{amazonmarketplacepro}prestashop>configure_4457d440870ad6d42bab9082d9
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_67f8ffbb82cb21d703fb86b07b630e31'] = 'Cena minimalna';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_444c1f1ec219c52c3dc35798fd79be3d'] = 'Cena maksymalna';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_a77aba45a3ec1b71faae9e22c90c073f'] = 'Zapisz regułę';
+$_MODULE['<{amazonmarketplacepro}prestashop>configure_6c051fac99d4ede8bb36df7475f45801'] = 'Bez ceny minimalnej reguła nigdy nie schodzi poniżej połowy ceny produktu w sklepie.';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_be04916d3eea6aed5bf0795825450d48'] = 'Min/Maks.';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_cec315e3d0975e5cc2811d5d8725f149'] = 'stała';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_1b7592e884a92e242f6ef8370ad0f0d9'] = 'Nie skonfigurowano reguł cenowych.';
@@ -1075,6 +1077,7 @@ $_MODULE['<{amazonmarketplacepro}prestashop>order_panel_62474cb80db2fd5881d17075
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_4e3afdcdb9271864468bac7ec14926ae'] = 'Amazon Marketplace Pro';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_c6fa2b1a74eaf779ea99a68ed3bcded0'] = 'Pełna integracja z Amazon: synchronizuj produkty, importuj zamówienia, aktualizuj stany i ceny, przesyłaj wysyłki, obsługuj zwroty — wszystko automatycznie.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_0114db3781b289df895a1aa6cc0c17d3'] = 'Czy na pewno? Wszystkie dane synchronizacji z Amazon zostaną usunięte.';
+$_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_4b3e2e5e98e4ffff82282c417dfeda18'] = 'Zapisanego połączenia z Amazon nie można już odczytać, ponieważ zmienił się klucz bezpieczeństwa tego sklepu. Połącz się ponownie z Amazon. Wpisz też ponownie hasło do skrzynki, jeśli jej używasz, i sprawdź adres cron.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_850752018b41496b5681e82f07fa7116'] = 'Zadanie zapisane.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_637375851ecdfa8746f9b5c2d4af2e33'] = 'Nie udało się zapisać tego zadania: nieznany typ zadania.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_0fd4db86be4104d649c7c800146bdbdb'] = 'Zadanie włączone.';
@@ -1208,11 +1211,13 @@ $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_3730cfcc28f4449
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_8449bbbf4c92d20947afb8cd81ba97f1'] = 'W załączeniu przesyłamy Twoją fakturę.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_1f9661c44455ed478596a2bfb382dfe5'] = 'Zamówienie Amazon';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_149ad34562bd32ca88aac01cd023fce5'] = 'Nie znaleziono zamówienia.';
+$_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_af05ec340fd1482764ac07fca1efc1c2'] = 'Nie masz dostępu do sklepu tego zamówienia.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonbuyerinbox_accfe788a2b9274498371347e10a067c'] = 'Rozszerzenie PHP OpenSSL nie jest włączone na tym serwerze, więc nie można odczytać odpowiedzi kupujących. Poproś hostingodawcę o jego włączenie.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonbuyerinbox_0cec433ecc2af918062b2d0f44d6a4a1'] = 'Wiadomości przychodzące od kupujących są wyłączone w ustawieniach modułu.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonbuyerinbox_3d1bc36bfdb05246096bb9efc4a6fc8f'] = 'Najpierw skonfiguruj host i użytkownika skrzynki.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonbuyerinbox_72ddec039cbd50e29be2abd0b99b73eb'] = 'Nie udało się otworzyć skrzynki: %s';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonbuyerinbox_e394167c87d496c1b240847b81127aaf'] = '%s: otrzymano wiadomość dotyczącą zamówienia, którego ten sklep nie zaimportował.';
+$_MODULE['<{amazonmarketplacepro}prestashop>amazonbuyerinbox_df5d731b9b3adc0568096bae7b558cdf'] = '%s: wiadomość dotycząca tego zamówienia nie pochodziła z adresu Amazon, więc została w skrzynce.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonbuyerinbox_a0e850e75a1e9bce3b5f59cc6941696a'] = '%s: nie udało się otworzyć wątku Obsługi klienta.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonbuyermessaging_415c4fc712fcf0f0fa90ac077b0b381b'] = 'To zamówienie należy do innego sklepu. Wybierz tamten sklep u góry strony, aby nad nim pracować.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonbuyermessaging_2115780cc1cc6527b97631712dd4588a'] = 'Numer zamówienia i typ wiadomości są wymagane.';
@@ -1312,14 +1317,17 @@ $_MODULE['<{amazonmarketplacepro}prestashop>amazonreferencetool_4ff6ed4b3bbb4ce0
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonreferencetool_c0c3dfaba50c0559a4a018dae83c93a4'] = 'Wiersz %1$d: %2$s nie jest produktem tego sklepu, więc pozostał bez zmian.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonreferencetool_75ab8bb520f356ba95b85ad79b1e17b8'] = 'Wiersz %1$d: referencja „%2$s” jest już użyta w wierszu %3$s.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonreferencetool_c8073df7833c5ad50a82ea2bc6058507'] = 'Wiersz %1$d: nie udało się zaktualizować %2$s.';
+$_MODULE['<{amazonmarketplacepro}prestashop>amazonrefundmanager_0582f3191152174f784b8ea19086c9ca'] = 'Amazon nie obciążył kupującego za to zamówienie, więc nie ma czego zwracać.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrefundmanager_57c6b317daef3c538077cee88146f6e0'] = 'Wybierz powód zwrotu.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrefundmanager_32296724fc7b48730f99dbb727fc417b'] = 'Ta pozycja nie należy do zamówienia.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrefundmanager_6d04ce5d89f9ab7592601fddece5c43e'] = 'Za %2$s można jeszcze zwrócić najwyżej %1$s.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrefundmanager_13361bf1d250ac81fb528546452dbb36'] = 'Z kosztów wysyłki można jeszcze zwrócić najwyżej %s.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrefundmanager_2aea767fb10a967fe3eff28747413a0a'] = 'Zamówienie nie ma pozycji Amazon, do których można przypisać zwrot.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrefundmanager_d654718dbfd1f1a2c8b40e76c01e40ed'] = 'Wpisz kwotę do zwrotu.';
+$_MODULE['<{amazonmarketplacepro}prestashop>amazonrefundmanager_c173d29785fc4ebffc5a52ec71adea4d'] = 'Łącznie za to zamówienie można jeszcze zwrócić najwyżej %s.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrefundmanager_f94556083167eaf30390af694a648501'] = 'To zamówienie nie pochodzi z Amazon.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrefundmanager_ad5bbb7d706e670648c8a1f1f5218dde'] = 'Zamówienia zrealizowane przez Amazon (FBA) Amazon zwraca sam.';
+$_MODULE['<{amazonmarketplacepro}prestashop>amazonrefundmanager_6dff5df550e0de1b3998f22efa8b7ba0'] = 'Amazon nie odpowiedział, więc nie wiadomo, czy zwrot został przyjęty. Sprawdź zamówienie w Seller Central. Do tego czasu kwota jest tu traktowana jako zwrócona.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrelayschedule_ff9273fe9a8e4d14da0900c8784ca209'] = 'Ten sklep nie ma jeszcze tokenu crona. Zapisz ustawienia raz i spróbuj ponownie.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrelayschedule_6e8d178fcc5967e0342706ddb0b58f3d'] = 'Harmonogram wymaga, aby sklep był dostępny przez HTTPS, a adres tego sklepu to %s. Włącz SSL w Preferencje > Ogólny, a potem zarejestruj się ponownie.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrelayschedule_aee9784c03b80d38d3271cde2b252b8d'] = 'Nieznany błąd';
@@ -1328,6 +1336,7 @@ $_MODULE['<{amazonmarketplacepro}prestashop>amazonrelayschedule_7f9f33660618c2d5
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrelayschedule_deaa9a4b156ce2f593ddaefaa2947650'] = 'Harmonogram odpowiedział kodem HTTP %d.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrepricingengine_925d544a0bfb2367fa854ffa7f9f5e8c'] = 'Nie znaleziono produktów z ASIN. Najpierw zsynchronizuj produkty.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrepricingengine_10184b7bb4a991f25e1bc9f742e3b343'] = 'Nie znaleziono aktywnych reguł cenowych.';
+$_MODULE['<{amazonmarketplacepro}prestashop>amazonrepricingengine_4ca518c6f56110a3bcdd151a5b687a7b'] = '%s: brak nowej ceny. Reguła nie ma ceny minimalnej i nie ma ceny w sklepie do porównania.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrepricingengine_efe2f9e5767d2f4a124b23c03e3fea56'] = 'Nie można wysłać cen: brakuje Twojego identyfikatora sprzedawcy. Kliknij „Połącz z Amazon” w Ustawienia > Połączenie, aby go uzupełnić.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrepricingengine_7a96fa2c7f4b5f54cc9d259f3d294026'] = '%1$s: cena nie została wysłana, oferty nie znaleziono na Amazon.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrepricingengine_d24660e3a47f41df074185a9d413cd98'] = 'Nie znaleziono tej reguły cenowej. Przeładuj stronę i spróbuj ponownie.';
@@ -1335,7 +1344,7 @@ $_MODULE['<{amazonmarketplacepro}prestashop>amazonrepricingengine_1e7a8ec01449fe
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonreturnmanager_6fb566fa8bacbd6c6a26f12a3211fd30'] = 'Zwrot nr %1$d: nie znaleziono zamówienia PrestaShop nr %2$d';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonreturnmanager_6e30429e20c1e0f665bc2a1db9569a54'] = 'Zamówienie nr %1$d (Amazon: %2$s) anulowane';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonreturnmanager_a76cecd018d74cfb13dc6a61ba8d8394'] = 'Utworzono potwierdzenie zwrotu nr %1$d dla zamówienia nr %2$d';
-$_MODULE['<{amazonmarketplacepro}prestashop>amazonreturnmanager_85ff82f7cc24a802238b37c686f1b894'] = 'Przetworzono zwrot dla zamówienia nr %d (bez potwierdzenia zwrotu — zwrot częściowy)';
+$_MODULE['<{amazonmarketplacepro}prestashop>amazonreturnmanager_c254f6b9a1477be1c6b70c4bf5eaedd0'] = 'Zamówienie nr %1$d: żaden produkt nie pasuje do zwróconego SKU %2$s, więc nie utworzono korekty. Utwórz ją ręcznie w zamówieniu.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonreviewrequester_9fd756bf8e751198dfe9c3847acc8669'] = 'Numer zamówienia jest wymagany.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonreviewrequester_415c4fc712fcf0f0fa90ac077b0b381b'] = 'To zamówienie należy do innego sklepu. Wybierz tamten sklep u góry strony, aby nad nim pracować.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonreviewrequester_2f242591b2f01a1badafb3f14f478c06'] = 'Amazon nie pozwala wysłać prośby o opinię dla tego zamówienia (już wysłana, poza oknem 5-30 dni albo kupujący zrezygnował).';
@@ -1347,6 +1356,7 @@ $_MODULE['<{amazonmarketplacepro}prestashop>amazontaskrunner_9673e2e8dd54fd2115d
 $_MODULE['<{amazonmarketplacepro}prestashop>amazontaskrunner_0c14dc1cb94bac33466f502e752544a1'] = 'Pominięto: przesyłanie faktur VCS jest wyłączone w ustawieniach modułu.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazontaskrunner_1966e79a02008a352d2d05e85af828ee'] = 'Ten sklep nie jest jeszcze połączony z Amazon. Użyj przycisku „Połącz z Amazon” w ustawieniach modułu.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonvcsinvoiceuploader_bf44639780b5447bc7cd9413833c68b6'] = 'To zamówienie należy do innego sklepu. Jego faktura zostanie przesłana, gdy tamten sklep uruchomi zadanie.';
+$_MODULE['<{amazonmarketplacepro}prestashop>amzprolock_b137b234aba4c39d6d31875b329041e1'] = 'Ta operacja już trwa. Spróbuj ponownie za kilka minut.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amzproshop_116e12f7856e251ea6575a54ed4f1623'] = 'Najpierw wybierz sklep u góry strony: to działa dla jednego sklepu naraz.';
 $_MODULE['<{amazonmarketplacepro}prestashop>oauth_1be415f041c0d8f2e10093a7b4236694'] = 'Połączenie nieudane';
 $_MODULE['<{amazonmarketplacepro}prestashop>oauth_f8e59e0e145cfcc310529882ee472f72'] = 'Ten link połączenia jest nieprawidłowy albo wygasł. Wróć do panelu administracyjnego PrestaShop i kliknij ponownie „Połącz z Amazon”.';

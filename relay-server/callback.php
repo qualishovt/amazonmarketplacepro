@@ -19,6 +19,7 @@
  */
 
 require_once dirname(__FILE__) . '/lwa.php';
+require_once dirname(__FILE__) . '/guard.php';
 
 // Holds a refresh token: never cached, by the browser or anything between.
 header('Cache-Control: no-store');
@@ -67,13 +68,21 @@ if ($res['status'] !== 200 || !isset($res['data']['refresh_token'])) {
         . $res['status'] . '): ' . $detail);
 }
 
+// The shop's own key for token.php. Required from now on for this token.
+$token = (string) $res['data']['refresh_token'];
+$shopKey = ipresta_shop_key($token);
+if ($shopKey === null || !ipresta_require_shop_key($token)) {
+    ipresta_refuse('storage');
+}
+
 ipresta_handover_page(
     'Connect Amazon to your shop?',
     $decoded['r'],
     'This shop will get access to your Amazon seller account:',
     'Yes, this is my shop',
     array(
-        'refresh_token' => (string) $res['data']['refresh_token'],
+        'refresh_token' => $token,
+        'relay_key' => $shopKey,
         'selling_partner_id' => $sellingPartnerId,
         'nonce' => $decoded['n'],
     ),

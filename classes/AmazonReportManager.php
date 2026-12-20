@@ -313,17 +313,86 @@ class AmazonReportManager
     {
         $dir = dirname(dirname(__FILE__)) . '/data/reports';
         if (!is_dir($dir)) {
-            @mkdir($dir, 0755, true);
+            @mkdir($dir, 0700, true);
         }
         self::protectDir(dirname($dir));
         self::protectDir($dir);
 
-        $filename = 'report_' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $reportId) . '.tsv';
-        $filePath = $dir . '/' . $filename;
-
-        file_put_contents($filePath, $content);
+        // Encrypted, under a name nobody can guess: some servers ignore the
+        // .htaccess that closes this folder, and hosting gives a module no
+        // folder outside the website.
+        $id = preg_replace('/[^a-zA-Z0-9_-]/', '_', $reportId);
+        $filePath = $dir . '/report_' . $id . '_' . bin2hex(AmzproCrypto::randomBytes(8)) . '.dat';
+        if (file_put_contents($filePath, AmzproCrypto::encrypt($content, 'report')) !== false) {
+            @chmod($filePath, 0600);
+        }
 
         return $filePath;
+    }
+
+    /**
+     * A stored report's text. Files saved before 1.7.0 are plain text.
+     *
+     * @return string|false
+     */
+    public static function readReport($path)
+    {
+        $content = @file_get_contents($path);
+
+        return $content === false ? false : AmzproCrypto::decrypt($content, 'report');
+    }
+
+    /**
+     * Delete the files of reports older than $days. The reports stay listed,
+     * without a download.
+     *
+     * @return int files deleted
+     */
+    public static function deleteOldFiles($days, $idShop)
+    {
+        $dir = realpath(dirname(dirname(__FILE__)) . '/data/reports');
+        if ($dir === false) {
+            return 0;
+        }
+        $n = 0;
+        $old = Db::getInstance()->executeS('SELECT `id_amazonmarketplacepro_report`, `file_path`
+            FROM `' . _DB_PREFIX_ . 'amazonmarketplacepro_report`
+            WHERE `file_path` <> \'\' AND `id_shop` = ' . (int) $idShop . '
+              AND `date_add` < \'' . pSQL(date('Y-m-d H:i:s', time() - (int) $days * 86400)) . '\'');
+        foreach ((array) $old as $row) {
+            $path = realpath($row['file_path']);
+            if ($path !== false && strpos($path, $dir . DIRECTORY_SEPARATOR) === 0 && is_file($path) && @unlink($path)) {
+                ++$n;
+            }
+            Db::getInstance()->execute('UPDATE `' . _DB_PREFIX_ . 'amazonmarketplacepro_report` SET `file_path` = \'\'
+                WHERE `id_amazonmarketplacepro_report` = ' . (int) $row['id_amazonmarketplacepro_report']);
+        }
+
+        return $n;
+    }
+
+    /** Encrypt report files saved before 1.7.0, where they are. */
+    public static function encryptStoredFiles()
+    {
+        $dir = dirname(dirname(__FILE__)) . '/data/reports';
+        foreach ((array) glob($dir . '/report_*') as $file) {
+            $content = is_file($file) ? @file_get_contents($file) : false;
+            if ($content !== false && $content !== '' && !AmzproCrypto::isEncrypted($content)) {
+                @file_put_contents($file, AmzproCrypto::encrypt($content, 'report'), LOCK_EX);
+            }
+            @chmod($file, 0600);
+        }
+    }
+
+    /** Remove every stored report, when the module is uninstalled. */
+    public static function deleteAllFiles()
+    {
+        $dir = dirname(dirname(__FILE__)) . '/data/reports';
+        foreach ((array) glob($dir . '/report_*') as $file) {
+            if (is_file($file)) {
+                @unlink($file);
+            }
+        }
     }
 
     /**
@@ -437,7 +506,7 @@ class AmazonReportManager
             return [];
         }
 
-        $content = file_get_contents($filePath);
+        $content = (string) self::readReport($filePath);
         $lines = explode("\n", $content);
         if (count($lines) < 2) {
             return [];
@@ -484,7 +553,7 @@ class AmazonReportManager
             return [];
         }
 
-        $content = file_get_contents($filePath);
+        $content = (string) self::readReport($filePath);
         $lines = explode("\n", $content);
         if (count($lines) < 2) {
             return [];
@@ -578,7 +647,7 @@ class AmazonReportManager
      *
      * @param string $reportId
      *
-     * @return array|null ['path' => absolute path, 'name' => download file name], or null
+     * @return array|null ['content' => text, 'name' => download file name], or null
      */
     public static function reportFile($reportId)
     {
@@ -601,7 +670,21 @@ class AmazonReportManager
         }
         $type = preg_replace('/[^A-Za-z0-9_]/', '', strtolower(preg_replace('/^GET_|_DATA$/', '', (string) $row['report_type'])));
 
-        return ['path' => $path, 'name' => 'amazon-' . str_replace('_', '-', $type) . '-' . $reportId . '.tsv'];
+        $content = self::readReport($path);
+        if ($content === false) {
+            return null;
+        }
+        // Titles and names in a report are other people's text: see
+        // spreadsheetSafe().
+        require_once dirname(__FILE__) . '/AmazonReferenceTool.php';
+        $lines = explode("\n", $content);
+        foreach ($lines as $i => $line) {
+            $cr = substr($line, -1) === "\r" ? "\r" : '';
+            $cells = explode("\t", $cr === '' ? $line : substr($line, 0, -1));
+            $lines[$i] = implode("\t", array_map(['AmazonReferenceTool', 'spreadsheetSafe'], $cells)) . $cr;
+        }
+
+        return ['content' => implode("\n", $lines), 'name' => 'amazon-' . str_replace('_', '-', $type) . '-' . $reportId . '.tsv'];
     }
 
     public function listReports($limit = 50)

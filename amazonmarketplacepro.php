@@ -117,7 +117,7 @@ class AmazonMarketplacePro extends Module
     {
         $this->name = 'amazonmarketplacepro';
         $this->tab = 'market_place';
-        $this->version = '1.6.36';
+        $this->version = '1.7.0';
         $this->author = 'IntelliPresta';
         $this->need_instance = 1;
         $this->module_key = '90cd26f4540f01bccf36d740e046dea1';
@@ -155,9 +155,6 @@ class AmazonMarketplacePro extends Module
         require_once dirname(__FILE__) . '/classes/AmzproShop.php';
         AmzproShop::ensureSchema();
 
-        // Generate cron token
-        $cronToken = Tools::substr(md5(uniqid((string) rand(), true)), 0, 24);
-
         // Set default configuration values
         Configuration::updateValue('AMZPRO_CLIENT_ID', '');
         Configuration::updateValue('AMZPRO_CLIENT_SECRET', '');
@@ -170,7 +167,7 @@ class AmazonMarketplacePro extends Module
         Configuration::updateValue('AMZPRO_USE_MOCK', '0');
         Configuration::updateValue('AMZPRO_DEFAULT_CARRIER', (string) Configuration::get('PS_CARRIER_DEFAULT'));
         Configuration::updateValue('AMZPRO_DEFAULT_ORDER_STATE', (string) Configuration::get('PS_OS_PAYMENT'));
-        Configuration::updateValue('AMZPRO_CRON_TOKEN', $cronToken);
+        AmzproShop::set('AMZPRO_CRON_TOKEN', self::newCronToken());
         Configuration::updateValue('AMZPRO_SYNC_STOCK_HOOK', '0');
         Configuration::updateValue('AMZPRO_SYNC_ORDER_STATUS_HOOK', '0');
         Configuration::updateValue('AMZPRO_SYNC_CANCEL_HOOK', '0');
@@ -282,7 +279,6 @@ class AmazonMarketplacePro extends Module
         // environments to the same app.
         Configuration::updateValue('AMZPRO_LWA_APP_ID', '');
         Configuration::updateValue('AMZPRO_LWA_APP_ID_SANDBOX', '');
-        Configuration::updateValue('AMZPRO_RELAY_URL', 'https://intellipresta.com/spapi');
         // Deliberately not seeded: AmazonSpApiClient::$PRODUCTION_APP_PUBLISHED
         // decides this, and a stored value would only shadow it.
         Configuration::updateValue('AMZPRO_OAUTH_NONCE', '');
@@ -366,6 +362,8 @@ class AmazonMarketplacePro extends Module
         if ($idTab) {
             (new Tab($idTab))->delete();
         }
+        require_once dirname(__FILE__) . '/classes/AmazonReportManager.php';
+        AmazonReportManager::deleteAllFiles();
         include dirname(__FILE__) . '/sql/uninstall.php';
 
         $keys = [
@@ -408,6 +406,7 @@ class AmazonMarketplacePro extends Module
             'AMZPRO_IMAP_USER', 'AMZPRO_IMAP_PASSWORD', 'AMZPRO_IMAP_FOLDER', 'AMZPRO_IMAP_SSL',
             'AMZPRO_CRON_MODE', 'AMZPRO_CRON_LOCK', 'AMZPRO_RELAY_REGISTERED', 'AMZPRO_RELAY_SINCE', 'AMZPRO_ORDER_MARKETPLACES', 'AMZPRO_OFFER_OPTIONS',
             'AMZPRO_RELAY_ERROR', 'AMZPRO_RELAY_CRON_URL', 'AMZPRO_SHOP_SCHEMA',
+            'AMZPRO_RELAY_KEY', 'AMZPRO_RELAY_KEY_SANDBOX', 'AMZPRO_ACCESS_CACHE',
         ];
         // deleteByName() removes the value for all shops and every shop's own.
         foreach ($keys as $k) {
@@ -420,7 +419,7 @@ class AmazonMarketplacePro extends Module
     /** A fresh cron token: 24 hex characters. */
     public static function newCronToken()
     {
-        return Tools::substr(md5(uniqid((string) rand(), true)), 0, 24);
+        return bin2hex(AmzproCrypto::randomBytes(12));
     }
 
     /**
@@ -457,6 +456,9 @@ class AmazonMarketplacePro extends Module
 
         // Messages from the shop checks below, shown at the top of the page.
         $shopErrors = [];
+        if (!AmzproShop::isAllShops() && AmzproShop::hasUnreadableSecret()) {
+            $shopErrors[] = $this->l('The stored Amazon connection can no longer be read, because this shop\'s security key has changed. Connect to Amazon again. Enter the mailbox password again too, if you use one, and check the cron address.');
+        }
         // A form sent from a page that was opened for another shop is not
         // applied: it would save or run for the shop selected since.
         $formShopChanged = $this->formShopChanged();
@@ -558,6 +560,8 @@ class AmazonMarketplacePro extends Module
                 // connected. The selected shop's own connection, which is
                 // where the oauth controller stores it.
                 AmzproShop::set(AmazonSpApiClient::refreshTokenKey(), '');
+                AmzproShop::set(AmazonSpApiClient::relayKeyKey(), '');
+                AmzproShop::set('AMZPRO_ACCESS_CACHE', '');
                 AmzproShop::set('AMZPRO_SELLING_PARTNER_ID', '');
                 AmzproShop::set('AMZPRO_OAUTH_NONCE', '');
             }
@@ -595,8 +599,8 @@ class AmazonMarketplacePro extends Module
             }
             header('Content-Type: text/tab-separated-values; charset=utf-8');
             header('Content-Disposition: attachment; filename="' . $file['name'] . '"');
-            header('Content-Length: ' . filesize($file['path']));
-            readfile($file['path']);
+            header('Content-Length: ' . strlen($file['content']));
+            echo $file['content'];
             exit;
         }
 
@@ -735,8 +739,7 @@ class AmazonMarketplacePro extends Module
             . '&configure=' . $this->name
             . '&token=' . Tools::getAdminTokenLite('AdminModules');
 
-        // ── Cron URLs ── (each shop has its own address and token)
-        // Not for a view-only employee: the token in it runs the tasks.
+        // Each shop has its own cron address and token.
         $cronBase = ($allShops || $readOnly) ? '' : $this->getCronBaseUrl($idShop);
 
         // ── Get carriers and order states for settings form ──
@@ -873,7 +876,7 @@ class AmazonMarketplacePro extends Module
                 'production' => AmazonSpApiClient::lwaAppId(false),
                 'sandbox' => AmazonSpApiClient::lwaAppId(true),
             ],
-            'mkpro_relay_url' => AmzproShop::get('AMZPRO_RELAY_URL'),
+            'mkpro_relay_url' => AmazonSpApiClient::relayUrl(),
             'mkpro_oauth_beta' => AmazonSpApiClient::oauthBeta(),
             'mkpro_connected' => (AmazonSpApiClient::storedRefreshToken() != ''),
             // Manual mode is "connected" as soon as a token is stored for the
@@ -1107,35 +1110,12 @@ class AmazonMarketplacePro extends Module
             'download_feed_url' => $baseUrl . '&mkproDownloadFeed=1',
             'download_report_url' => $baseUrl . '&mkproDownloadReport=1',
 
-            // Cron URLs
-            'cron_import_orders_url' => $cronBase . '&action=import_orders',
-            'cron_create_orders_url' => $cronBase . '&action=create_orders',
-            'cron_sync_stock_url' => $cronBase . '&action=sync_stock',
-            'cron_sync_products_url' => $cronBase . '&action=sync_products',
-            'cron_import_returns_url' => $cronBase . '&action=import_returns',
-            'cron_process_returns_url' => $cronBase . '&action=process_returns',
-            'cron_sync_fba_url' => $cronBase . '&action=sync_fba',
-            'cron_reprice_url' => $cronBase . '&action=reprice',
-            'cron_fetch_fees_url' => $cronBase . '&action=fetch_fees',
-            'cron_poll_reports_url' => $cronBase . '&action=poll_reports',
-            'cron_sync_promotions_url' => $cronBase . '&action=sync_promotions',
-            'cron_multi_import_url' => $cronBase . '&action=multi_import_orders',
-            'cron_multi_sync_url' => $cronBase . '&action=multi_sync_products',
-            'cron_request_reviews_url' => $cronBase . '&action=request_reviews',
-            'cron_process_feeds_url' => $cronBase . '&action=process_feeds',
-            'cron_purge_pii_url' => $cronBase . '&action=purge_pii',
-            'cron_upload_invoices_url' => $cronBase . '&action=upload_invoices',
-            'cron_remote_cart_url' => $cronBase . '&action=remote_cart',
-
-            // The schedule. One URL replaces the nineteen above; the old ones
-            // stay assigned so an install that already uses them keeps working.
-            'cron_run_due_url' => $cronBase . '&action=run_due',
+            'cron_run_due_url' => $cronBase . (strpos($cronBase, '?') === false ? '?' : '&') . 'action=run_due',
             'schedule_tasks' => $allShops ? [] : $this->scheduleTasksForDisplay(),
             'schedule_catalogue' => $this->translatedScheduleCatalogue(),
             'schedule_mode' => AmazonRelaySchedule::mode(),
             'schedule_relay' => AmazonRelaySchedule::status(),
             'schedule_notice' => $this->scheduleNotice,
-            'cron_fetch_messages_url' => $cronBase . '&action=fetch_messages',
 
             // Log entries
             'log_entries' => $this->getRecentLogs(50),
@@ -1444,6 +1424,12 @@ class AmazonMarketplacePro extends Module
                 $errors[] = $needShop;
             } else {
                 AmzproShop::set('AMZPRO_CRON_TOKEN', self::newCronToken());
+                // The IntelliPresta scheduler has to learn the new one.
+                require_once dirname(__FILE__) . '/classes/AmazonRelaySchedule.php';
+                $status = AmazonRelaySchedule::status();
+                if (!empty($status['registered'])) {
+                    AmazonRelaySchedule::register();
+                }
             }
         }
 
@@ -1738,13 +1724,12 @@ class AmazonMarketplacePro extends Module
         // Remember the admin page the merchant clicked Connect on, so the
         // oauth controller can send them straight back after success. Stored
         // locally only — never sent to Amazon or the relay.
-        if (isset($_SERVER['REQUEST_URI'])) {
-            AmzproShop::set(
-                'AMZPRO_OAUTH_RETURN_URL',
-                Tools::getShopDomainSsl(true) . $_SERVER['REQUEST_URI'],
-                $idShop
-            );
+        // Built here rather than taken from the request.
+        $back = $this->context->link->getAdminLink('AdminModules') . '&configure=' . $this->name;
+        if (!preg_match('#^https?://#i', $back)) {
+            $back = Tools::getShopDomainSsl(true) . __PS_BASE_URI__ . basename(_PS_ADMIN_DIR_) . '/' . $back;
         }
+        AmzproShop::set('AMZPRO_OAUTH_RETURN_URL', $back, $idShop);
 
         // Where the relay should send the merchant (and token) back to: the
         // oauth controller of this shop.
@@ -1895,7 +1880,7 @@ class AmazonMarketplacePro extends Module
     }
 
     /**
-     * The cron address of a shop, with its own token.
+     * The cron address of a shop. Its token goes in a request header.
      *
      * @param int $idShop
      *
@@ -1905,11 +1890,7 @@ class AmazonMarketplacePro extends Module
     {
         require_once dirname(__FILE__) . '/classes/AmazonRelaySchedule.php';
 
-        $token = AmzproShop::get('AMZPRO_CRON_TOKEN', $idShop);
-        $base = AmazonRelaySchedule::cronUrl($idShop);
-        $separator = (strpos($base, '?') !== false) ? '&' : '?';
-
-        return $base . $separator . 'token=' . urlencode($token);
+        return AmazonRelaySchedule::cronUrl($idShop);
     }
 
     /**
@@ -2454,7 +2435,7 @@ class AmazonMarketplacePro extends Module
             }
             $creator = new AmazonOrderCreator($idCarrier, $idOrderState);
             $result = $creator->createOneOrder($row, true);
-            if ($result === false || $result === 'pending_stock') {
+            if (!is_int($result)) {
                 return ['success' => false, 'error' => (string) $creator->getLastError()];
             }
             $this->logActivity('info', 'pending_orders',
@@ -3184,12 +3165,15 @@ class AmazonMarketplacePro extends Module
 
         $sync = new AmazonProductSync($client, $this->getMarketplaceId(), $sellerId);
         $sync->setMock($this->useMock());
-        $collected = $sync->collectFeedMessages(500);
 
         $feeds = new AmazonFeedManager($client, $this->getMarketplaceId(), $sellerId);
         $feeds->setMock($this->useMock());
 
-        $feedId = $feeds->submitListingsFeed($collected['messages']);
+        $collected = $feeds->collectAndSubmit($sync);
+        if ($collected === false) {
+            return ['success' => false, 'error' => AmzproLock::busyMessage()];
+        }
+        $feedId = $collected['feed_id'];
         if ($feedId === false) {
             $result['error'] = $feeds->getLastError();
             $result['skipped'] = $collected['skipped'];
@@ -3740,7 +3724,7 @@ class AmazonMarketplacePro extends Module
         $success = $mm->saveMarketplaceConfig($data);
 
         return ['success' => $success, 'error' => $mm->getLastError(),
-            'configs' => $this->translateMarketplaceNames($mm->getMarketplaceConfigs())];
+            'configs' => $this->withoutCredentials($this->translateMarketplaceNames($mm->getMarketplaceConfigs()))];
     }
 
     /**
@@ -3879,10 +3863,10 @@ class AmazonMarketplacePro extends Module
         $deleted = $mm->deleteMarketplaceConfig($mpId);
         if ($deleted === false) {
             return ['success' => false, 'error' => $mm->getLastError(),
-                'configs' => $this->translateMarketplaceNames($mm->getMarketplaceConfigs())];
+                'configs' => $this->withoutCredentials($this->translateMarketplaceNames($mm->getMarketplaceConfigs()))];
         }
 
-        return ['success' => true, 'configs' => $this->translateMarketplaceNames($mm->getMarketplaceConfigs())];
+        return ['success' => true, 'configs' => $this->withoutCredentials($this->translateMarketplaceNames($mm->getMarketplaceConfigs()))];
     }
 
     /* ─────────────────── Feature: Promotions ─────────────────── */
@@ -3994,7 +3978,17 @@ class AmazonMarketplacePro extends Module
                 ORDER BY `marketplace_name` ASC';
         $rows = Db::getInstance()->executeS($sql);
 
-        return is_array($rows) ? $this->withShopNames($rows) : [];
+        return is_array($rows) ? $this->withoutCredentials($this->withShopNames($rows)) : [];
+    }
+
+    /** Marketplace rows for the page: their credentials never leave the server. */
+    private function withoutCredentials(array $configs)
+    {
+        foreach ($configs as $i => $config) {
+            unset($configs[$i]['client_secret'], $configs[$i]['refresh_token']);
+        }
+
+        return $configs;
     }
 
     private function getPromotions()
@@ -4486,6 +4480,11 @@ class AmazonMarketplacePro extends Module
         $order = new Order((int) $idOrder);
         if (!Validate::isLoadedObject($order)) {
             return ['success' => false, 'error' => $this->l('Order not found.')];
+        }
+        // With multistore an employee may work for some shops only.
+        $employee = $this->context->employee;
+        if (AmzproShop::isMultistore() && (!Validate::isLoadedObject($employee) || !$employee->hasAuthOnShop((int) $order->id_shop))) {
+            return ['success' => false, 'error' => $this->l('You do not have access to the shop of this order.')];
         }
         $module = $this;
 
@@ -5042,7 +5041,7 @@ class AmazonMarketplacePro extends Module
         $now = date('Y-m-d H:i:s');
         // No buyer data in the log: an error from the mailer or an API can
         // quote an e-mail address.
-        $message = self::maskEmails($message);
+        $message = AmzproShop::maskEmails($message);
         Db::getInstance()->execute(
             'INSERT INTO `' . _DB_PREFIX_ . 'amazonmarketplacepro_log`
              (`id_shop`, `level`, `source`, `message`, `date_add`)
@@ -5061,7 +5060,7 @@ class AmazonMarketplacePro extends Module
      */
     public static function maskEmails($message)
     {
-        return preg_replace('/[^\s@<>()\[\]"\',;:]+@[^\s@<>()\[\]"\',;:]+\.[a-z]{2,}/i', '[e-mail removed]', (string) $message);
+        return AmzproShop::maskEmails($message);
     }
 
     /**

@@ -15,6 +15,8 @@ module ZIP uploaded to PrestaShop Addons.**
 | `connect-state.php` | Include only. Signs and checks that state: one browser, ten minutes, one use. Denied over HTTP. The eBay relay has an identical copy. |
 | `callback.php` | Amazon OAuth redirect URI. Exchanges the one-time code for the merchant's refresh token, then shows the merchant which shop asked and posts the token to it when they confirm. |
 | `token.php` | Merchant shops POST their refresh token here (hourly) and get a short-lived access token back. |
+| `guard.php` | Include only. Rate limits, the log of refused requests, and the key each shop signs its token requests with. Denied over HTTP. |
+| `privacy.html` | The relay's privacy page. |
 | `schedule.php` | Shops register here to be called on a timer. Registration is verified by calling the shop back with a nonce before anything is stored. |
 | `schedule-run.php` | CLI only. The relay's own cron entry point: calls every registered shop's `run_due`. Denied over HTTP. |
 | `schedule-store.php` | CLI/include only. The registry, kept outside the web root. Denied over HTTP. |
@@ -22,7 +24,7 @@ module ZIP uploaded to PrestaShop Addons.**
 ## Deploy (cPanel)
 
 1. In cPanel → File Manager, create the folder `public_html/spapi/`.
-2. Upload `start.php`, `connect-state.php`, `callback.php`, `token.php`, `lwa.php`, `secrets.php`, `login.css`, `.htaccess`, `config.sample.php` into it.
+2. Upload `start.php`, `connect-state.php`, `guard.php`, `privacy.html`, `callback.php`, `token.php`, `lwa.php`, `secrets.php`, `login.css`, `.htaccess`, `config.sample.php` into it.
 3. Copy `config.sample.php` to `config.php` and fill in:
    - `IPRESTA_LWA_CLIENT_ID` / `IPRESTA_LWA_CLIENT_SECRET` — from Solution
      Provider Portal → your app client → "View" credentials.
@@ -58,6 +60,17 @@ web root, created on first use. Without it new connections are refused.
 Modules before 1.7.0 send the merchant straight to Amazon with an unsigned state.
 `callback.php` refuses that and asks them to update. Shops already connected are
 not affected. Release the module and deploy the relay together.
+
+### Shop keys
+
+`callback.php` sends the shop a key together with the refresh token, and from
+then on `token.php` wants that token signed. The keys are derived from one random
+value, `~/ipresta-connect/shop-keys/.master`, made on first use. **Do not delete
+that folder:** every shop connected since would have to connect again. It is not
+tied to the client secret, so the yearly rotation does not touch it.
+
+The same folder holds the counters of the rate limits (`rate/`) and the refused
+requests (`failures/`, kept 12 months, shown by `log-archive.php review`).
 
 ## The scheduler
 
@@ -182,6 +195,8 @@ Each of these must answer **403**:
 - `https://intellipresta.com/spapi/config.php`
 - `https://intellipresta.com/spapi/secrets.php`
 - `https://intellipresta.com/spapi/secret-tool.php`
+- `https://intellipresta.com/spapi/guard.php`
+- `https://intellipresta.com/spapi/connect-state.php`
 
 The bundled `.htaccess` enforces that and disables directory listing. This is
 part of the answer to Network Protection 1.1.

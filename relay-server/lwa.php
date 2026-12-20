@@ -13,6 +13,9 @@ require_once dirname(__FILE__) . '/config.php';
 require_once dirname(__FILE__) . '/connect-state.php';
 require_once dirname(__FILE__) . '/secrets.php';
 
+// The PHP version is not shown, whatever the server's own setting is.
+header_remove('X-Powered-By');
+
 define('IPRESTA_LWA_TOKEN_URL', 'https://api.amazon.com/auth/o2/token');
 
 /**

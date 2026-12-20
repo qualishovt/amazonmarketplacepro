@@ -41,6 +41,9 @@ require_once dirname(__FILE__) . '/AmzproShop.php';
 class AmazonRepricingEngine
 {
     /** Rule types */
+    /** A rule without a minimum price stops at this share of the shop price. */
+    public static $FLOOR_SHARE = 0.5;
+
     public static $RULE_MATCH_LOWEST = 'match_lowest';
     public static $RULE_BEAT_LOWEST = 'beat_lowest';
     public static $RULE_MATCH_BUYBOX = 'match_buybox';
@@ -448,6 +451,16 @@ class AmazonRepricingEngine
                 // Apply min/max safeguards
                 $minPrice = (float) $rule['min_price'];
                 $maxPrice = (float) $rule['max_price'];
+                if ($minPrice <= 0) {
+                    // No minimum in the rule: never below a share of the
+                    // product's own price, so a competitor's one-cent offer
+                    // cannot pull the price down to nothing.
+                    $minPrice = round((float) $cp['ps_price'] * self::$FLOOR_SHARE, 2);
+                    if ($minPrice <= 0) {
+                        $this->notices[] = sprintf(AmazonI18n::get()->l('%s: no new price. The rule has no minimum price, and there is no shop price to compare with.', 'amazonrepricingengine'), $cp['seller_sku']);
+                        continue;
+                    }
+                }
 
                 if ($minPrice > 0 && $suggested < $minPrice) {
                     $suggested = $minPrice;

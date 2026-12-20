@@ -61,6 +61,7 @@ $amzproI18nChunks = array(
     require __DIR__ . '/chunk35.php',
     require __DIR__ . '/chunk36.php',
     require __DIR__ . '/chunk37.php',
+    require __DIR__ . '/chunk38.php',
 );
 
 $amzproI18nAll = array();

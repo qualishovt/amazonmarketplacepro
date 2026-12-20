@@ -375,9 +375,27 @@ class AmazonReturnManager
         $this->ensureTables();
         $this->notices = [];
 
-        return AmzproShop::runInShop($this->idShop, function () {
-            return $this->processShopReturns();
-        });
+        return AmzproLock::run('returns:' . (int) $this->idShop, function () {
+            return AmzproShop::runInShop($this->idShop, function () {
+                return $this->processShopReturns();
+            });
+        }, ['total' => 0, 'processed' => 0, 'skipped' => 0, 'failed' => 0, 'errors' => [AmzproLock::busyMessage()]]);
+    }
+
+    /**
+     * Take one return for processing. A request that dies afterwards leaves
+     * it as "processing": shown to the merchant, never done twice.
+     *
+     * @return bool false when another request took it
+     */
+    private function claimReturn($idReturn)
+    {
+        Db::getInstance()->execute('UPDATE `' . _DB_PREFIX_ . 'amazonmarketplacepro_return`
+            SET `return_status` = \'processing\'
+            WHERE `id_amazonmarketplacepro_return` = ' . (int) $idReturn . '
+              AND `return_status` = \'imported\' AND `id_shop` = ' . (int) $this->idShop);
+
+        return (int) Db::getInstance()->Affected_Rows() === 1;
     }
 
     /**
@@ -433,6 +451,11 @@ class AmazonReturnManager
 
             $now = date('Y-m-d H:i:s');
 
+            if (!$this->claimReturn($idReturn)) {
+                ++$summary['skipped'];
+                continue;
+            }
+
             if ($ret['status'] === 'Canceled') {
                 // Full cancellation — cancel the PS order
                 $cancelledStateId = (int) Configuration::get(
@@ -482,18 +505,21 @@ class AmazonReturnManager
                 } else {
                     Db::getInstance()->execute(
                         'UPDATE `' . _DB_PREFIX_ . 'amazonmarketplacepro_return` SET
-                            `return_status` = \'processed\',
+                            `return_status` = \'manual\',
                             `date_upd` = \'' . pSQL($now) . '\'
                          WHERE `id_amazonmarketplacepro_return` = ' . $idReturn . '
                            AND `id_shop` = ' . $idShop
                     );
-                    ++$summary['processed'];
+                    ++$summary['failed'];
                     $this->notices[] = sprintf(
-                        AmazonI18n::get()->l('Return processed for order #%d (no credit slip — partial return)', 'amazonreturnmanager'),
-                        $idOrder
+                        AmazonI18n::get()->l('Order #%1$d: no product matches the returned SKU %2$s, so no credit slip was created. Create it by hand in the order.', 'amazonreturnmanager'),
+                        $idOrder,
+                        $ret['seller_sku']
                     );
                 }
             } else {
+                Db::getInstance()->execute('UPDATE `' . _DB_PREFIX_ . 'amazonmarketplacepro_return`
+                    SET `return_status` = \'manual\' WHERE `id_amazonmarketplacepro_return` = ' . $idReturn);
                 ++$summary['skipped'];
             }
         }
@@ -526,6 +552,22 @@ class AmazonReturnManager
              WHERE `id_order` = ' . (int) $order->id . '
                AND `product_reference` = \'' . pSQL($sku) . '\''
         );
+        if (!$orderDetail) {
+            // The SKU need not be the reference (prefix, id as SKU): use the
+            // product the Amazon order line was matched to.
+            $orderDetail = Db::getInstance()->getRow(
+                'SELECT d.`id_order_detail`, d.`product_id`, d.`product_attribute_id`,
+                        d.`unit_price_tax_incl`, d.`unit_price_tax_excl`
+                 FROM `' . _DB_PREFIX_ . 'amazonmarketplacepro_order_item` i
+                 INNER JOIN `' . _DB_PREFIX_ . 'amazonmarketplacepro_order` o
+                     ON (o.`id_amazonmarketplacepro_order` = i.`id_amazonmarketplacepro_order`)
+                 INNER JOIN `' . _DB_PREFIX_ . 'order_detail` d
+                     ON (d.`id_order` = o.`id_order` AND d.`product_id` = i.`id_product`
+                         AND d.`product_attribute_id` = i.`id_product_attribute`)
+                 WHERE o.`id_order` = ' . (int) $order->id . ' AND i.`id_product` > 0
+                   AND i.`order_item_id` = \'' . pSQL($returnData['order_item_id']) . '\''
+            );
+        }
 
         if (!$orderDetail) {
             return false;

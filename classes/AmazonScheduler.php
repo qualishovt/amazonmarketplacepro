@@ -381,19 +381,14 @@ class AmazonScheduler
     protected static function acquireLock($idShop = null)
     {
         $idShop = ($idShop === null) ? self::shopId() : (int) $idShop;
-        $held = (int) AmzproShop::get('AMZPRO_CRON_LOCK', $idShop);
-        if ($held && (time() - $held) < self::$LOCK_TIMEOUT) {
-            return false;
-        }
-        AmzproShop::set('AMZPRO_CRON_LOCK', time(), $idShop);
 
-        return true;
+        return AmzproLock::acquire('schedule:' . $idShop, self::$LOCK_TIMEOUT);
     }
 
     protected static function releaseLock($idShop = null)
     {
         $idShop = ($idShop === null) ? self::shopId() : (int) $idShop;
-        AmzproShop::set('AMZPRO_CRON_LOCK', 0, $idShop);
+        AmzproLock::release('schedule:' . $idShop);
     }
 
     /** Seed the schedule with the defaults the manual used to describe. */

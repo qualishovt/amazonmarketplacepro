@@ -139,6 +139,20 @@ class AmazonBuyerInbox
     }
 
     /**
+     * @param string $from the sender's address
+     * @param bool $failed the receiving mail server found the sender forged
+     *
+     * @return bool
+     */
+    public static function isFromAmazon($from, $failed)
+    {
+        return !$failed && (bool) preg_match(
+            '/@([a-z0-9-]+\.)*amazon\.(com|de|fr|it|es|nl|pl|se|ie|ca|in|ae|sa|sg|eg|com\.(mx|br|tr|au|be)|co\.(uk|jp|za))$/iD',
+            (string) $from
+        );
+    }
+
+    /**
      * @param AmazonImapClient $imap
      * @param int $uid
      *
@@ -180,10 +194,21 @@ class AmazonBuyerInbox
             return 'skipped';
         }
 
+        // Buyers write through Amazon. Anyone can put an order number in a
+        // mail of their own, so only mail from Amazon's addresses is filed.
+        if (!self::isFromAmazon($from, $mail->authenticationFailed())) {
+            $this->notices[] = sprintf(
+                AmazonI18n::get()->l('%s: a message naming this order did not come from an Amazon address, so it was left in the mailbox.', 'amazonbuyerinbox'),
+                $amazonOrderId
+            );
+
+            return 'skipped';
+        }
+
         $filed = $this->fileIntoCustomerService(
             $amazonOrderId,
             (int) $staged['id_order'],
-            $from !== '' ? $from : $staged['buyer_email'],
+            $from,
             $subject,
             $body,
             (int) $staged['id_shop']

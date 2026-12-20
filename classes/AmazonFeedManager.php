@@ -47,6 +47,8 @@ class AmazonFeedManager
     private $sellerId;
     private $lastError;
     private $useMock = false;
+    /** The last submitFeed() may have reached Amazon although no answer came. */
+    private $uncertain = false;
 
     public function __construct(AmazonSpApiClient $client, $marketplaceId, $sellerId)
     {
@@ -63,6 +65,34 @@ class AmazonFeedManager
     public function getLastError()
     {
         return $this->lastError;
+    }
+
+    /** @return bool the last feed failed, but Amazon may have taken it */
+    public function isUncertain()
+    {
+        return $this->uncertain;
+    }
+
+    /**
+     * Collect the pending listing changes and send them as one feed, while no
+     * other request does the same for this shop and marketplace.
+     *
+     * @param AmazonProductSync $sync
+     *
+     * @return array|false what collectFeedMessages() returned plus feed_id
+     *                     (false when nothing was sent), or false when another
+     *                     request is at it
+     */
+    public function collectAndSubmit($sync, $limit = 500)
+    {
+        $lock = 'feed:' . AmzproShop::actingId() . ':' . $this->marketplaceId;
+
+        return AmzproLock::run($lock, function () use ($sync, $limit) {
+            $collected = $sync->collectFeedMessages($limit);
+            $collected['feed_id'] = $this->submitListingsFeed($collected['messages']);
+
+            return $collected;
+        }, false);
     }
 
     /**
@@ -157,6 +187,7 @@ class AmazonFeedManager
     public function submitFeed($feedType, $contentType, $content, $messagesCount, $feedOptions = null)
     {
         $this->lastError = null;
+        $this->uncertain = false;
         $this->ensureTable();
 
         if ($this->sellerId === '') {
@@ -203,6 +234,7 @@ class AmazonFeedManager
         $resp = $this->client->request('POST', '/feeds/2021-06-30/feeds', [], $feedSpec);
         if ($resp === false || $resp['status'] >= 400 || !isset($resp['body']['feedId'])) {
             $this->lastError = 'createFeed failed: ' . $this->respError($resp);
+            $this->uncertain = ($resp === false || $resp['status'] >= 500);
 
             return false;
         }
@@ -259,6 +291,7 @@ class AmazonFeedManager
                     'processing_status' => $status,
                     'error_message' => 'Feed ended with status ' . $status,
                 ]);
+                $this->refundRefused($row);
                 continue;
             }
 
@@ -278,6 +311,9 @@ class AmazonFeedManager
                 'warnings' => $counts['warnings'],
                 'issues_json' => Tools::substr(json_encode($counts['issues']), 0, 60000),
             ]);
+            if ($counts['errors'] > 0 && $counts['accepted'] === 0) {
+                $this->refundRefused($row);
+            }
             ++$summary['done'];
         }
 
@@ -323,7 +359,7 @@ class AmazonFeedManager
 
         $report = json_decode($raw, true);
         if (!is_array($report)) {
-            return false;
+            return self::parseXmlReport($raw);
         }
 
         $out = ['accepted' => 0, 'errors' => 0, 'warnings' => 0, 'issues' => []];
@@ -345,6 +381,46 @@ class AmazonFeedManager
         }
 
         return $out;
+    }
+
+    /**
+     * Amazon's XML processing report, for the feeds that are XML themselves
+     * (refunds, shipment confirmations, cancellations).
+     *
+     * @return array|false as fetchResult()
+     */
+    public static function parseXmlReport($raw)
+    {
+        $out = ['accepted' => 0, 'errors' => 0, 'warnings' => 0, 'issues' => []];
+        if (!preg_match('#<MessagesSuccessful>\s*(\d+)#', $raw, $m)) {
+            return false;
+        }
+        $out['accepted'] = (int) $m[1];
+        foreach (['errors' => 'MessagesWithError', 'warnings' => 'MessagesWithWarning'] as $k => $tag) {
+            if (preg_match('#<' . $tag . '>\s*(\d+)#', $raw, $m)) {
+                $out[$k] = (int) $m[1];
+            }
+        }
+        preg_match_all('#<Result>(.*?)</Result>#s', $raw, $results);
+        foreach (array_slice($results[1], 0, 200) as $r) {
+            $value = function ($tag) use ($r) {
+                return preg_match('#<' . $tag . '>(.*?)</' . $tag . '>#s', $r, $m)
+                    ? trim(html_entity_decode($m[1], ENT_QUOTES, 'UTF-8')) : '';
+            };
+            $out['issues'][] = ['sku' => $value('SKU'), 'severity' => Tools::strtoupper($value('ResultCode')),
+                'code' => $value('ResultMessageCode'), 'message' => $value('ResultDescription')];
+        }
+
+        return $out;
+    }
+
+    /** Amazon refused a refund: its amount can be refunded again. */
+    private function refundRefused(array $feed)
+    {
+        if ($feed['feed_type'] === 'POST_PAYMENT_ADJUSTMENT_DATA') {
+            require_once dirname(__FILE__) . '/AmazonRefundManager.php';
+            AmazonRefundManager::markRefused($feed['feed_id'], (int) $feed['id_shop']);
+        }
     }
 
     private function storeFeed($feedId, $feedType, $messagesCount, $status, $accepted, $errors, $warnings, $issuesJson, $payload = null)

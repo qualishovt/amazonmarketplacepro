@@ -235,7 +235,7 @@ class AmazonBuyerMessaging
              VALUES (
                 \'' . pSQL($level) . '\',
                 \'buyer_messaging\',
-                \'' . pSQL(Tools::substr($message, 0, 1000)) . '\',
+                \'' . pSQL(Tools::substr(AmzproShop::maskEmails($message), 0, 1000)) . '\',
                 \'' . pSQL(date('Y-m-d H:i:s')) . '\',
                 ' . (int) AmzproShop::id() . '
              )'

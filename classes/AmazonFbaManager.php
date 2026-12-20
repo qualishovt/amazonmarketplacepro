@@ -322,9 +322,13 @@ class AmazonFbaManager
         $customer = new Customer((int) $order->id_customer);
         $displayName = $address->firstname . ' ' . $address->lastname;
 
+        // The same for every attempt, so Amazon refuses a second fulfilment
+        // of the same order. The reference tells two shops of one seller apart.
+        $fulfillmentId = 'PS-' . (int) $order->id . '-' . $order->reference;
+
         // Build the MCF fulfillment order request
         $body = [
-            'sellerFulfillmentOrderId' => 'PS-' . $order->id . '-' . date('Ymd'),
+            'sellerFulfillmentOrderId' => $fulfillmentId,
             'displayableOrderId' => $order->reference,
             'displayableOrderDate' => gmdate('Y-m-d\TH:i:s\Z', strtotime($order->date_add)),
             'displayableOrderComment' => 'PrestaShop order #' . $order->reference,
@@ -365,7 +369,7 @@ class AmazonFbaManager
 
         return [
             'success' => true,
-            'mcf_order_id' => 'PS-' . $order->id . '-' . date('Ymd'),
+            'mcf_order_id' => $fulfillmentId,
             'items_count' => count($items),
         ];
     }

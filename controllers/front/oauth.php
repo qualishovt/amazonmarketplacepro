@@ -16,13 +16,17 @@
 /*
  * OAuth return endpoint for the "Connect with Amazon" flow.
  *
- * The IntelliPresta relay redirects the merchant here after exchanging the
- * Amazon authorization code. Query parameters:
- *   refresh_token, selling_partner_id, nonce   (success)
- *   mkpro_oauth_error, nonce                   (failure / cancelled)
+ * The IntelliPresta relay sends the merchant here after exchanging the Amazon
+ * authorization code. Form fields:
+ *   refresh_token, selling_partner_id, relay_key, nonce   (success)
+ *   mkpro_oauth_error, nonce                              (failure / cancelled)
+ *
+ * They are read from the POST body only. A token in an address would stay in
+ * access logs and the browser's history, so an address never connects a shop.
  *
  * The nonce must match the one generated when the merchant clicked
- * "Connect to Amazon" — it is single-use and cleared after storing the token.
+ * "Connect to Amazon". It works once, also when several requests arrive at
+ * the same moment.
  *
  * Multistore: this page runs in the front office of the shop in its URL, and
  * that shop is the one being connected. The nonce is "<id_shop>.<random>",
@@ -52,11 +56,12 @@ class AmazonMarketplaceProOauthModuleFrontController extends ModuleFrontControll
         // so the back office of that shop sees what this page stores.
         $idShop = AmzproShop::id();
 
-        $nonce = (string) Tools::getValue('nonce');
+        $nonce = $this->posted('nonce');
         $expected = (string) AmzproShop::get('AMZPRO_OAUTH_NONCE', $idShop);
 
         if ($expected === '' || $nonce === '' || !hash_equals($expected, $nonce)
-            || !$this->nonceIsForShop($nonce, $idShop)) {
+            || !$this->nonceIsForShop($nonce, $idShop)
+            || !AmzproLock::once('oauth:' . hash('sha256', $nonce), 86400)) {
             $this->htmlPage(
                 $this->text($this->module->l('Connection failed', 'oauth')),
                 $this->text($this->module->l('This connection link is invalid or has expired. Please go back to your PrestaShop admin and click "Connect to Amazon" again.', 'oauth'))
@@ -68,7 +73,7 @@ class AmazonMarketplaceProOauthModuleFrontController extends ModuleFrontControll
         // Nonce is single-use.
         AmzproShop::set('AMZPRO_OAUTH_NONCE', '', $idShop);
 
-        $error = (string) Tools::getValue('mkpro_oauth_error');
+        $error = $this->posted('mkpro_oauth_error');
         if ($error !== '') {
             $this->htmlPage(
                 $this->text($this->module->l('Amazon connection was not completed', 'oauth')),
@@ -78,7 +83,7 @@ class AmazonMarketplaceProOauthModuleFrontController extends ModuleFrontControll
             return;
         }
 
-        $refreshToken = (string) Tools::getValue('refresh_token');
+        $refreshToken = $this->posted('refresh_token');
         if ($refreshToken === '' || strpos($refreshToken, 'Atzr|') !== 0) {
             $this->htmlPage(
                 $this->text($this->module->l('Connection failed', 'oauth')),
@@ -90,7 +95,7 @@ class AmazonMarketplaceProOauthModuleFrontController extends ModuleFrontControll
 
         // Amazon tells us the seller's id — that's the Merchant Token the
         // Listings API needs, so the merchant never has to look it up.
-        $sellingPartnerId = (string) Tools::getValue('selling_partner_id');
+        $sellingPartnerId = $this->posted('selling_partner_id');
 
         // One seller account on one marketplace belongs to one shop: two shops
         // importing the same Amazon orders would fight over them. Refuse
@@ -116,6 +121,14 @@ class AmazonMarketplaceProOauthModuleFrontController extends ModuleFrontControll
 
         // Sandbox and production tokens are stored apart — see refreshTokenKey().
         AmzproShop::set(AmazonSpApiClient::refreshTokenKey(), $refreshToken, $idShop);
+        // The shop's own key for the relay's token service, for this token.
+        $relayKey = $this->posted('relay_key');
+        AmzproShop::set(
+            AmazonSpApiClient::relayKeyKey(),
+            preg_match('/^[0-9a-f]{64}$/D', $relayKey) ? $relayKey : '',
+            $idShop
+        );
+        AmzproShop::set('AMZPRO_ACCESS_CACHE', '', $idShop);
         AmzproShop::set('AMZPRO_AUTH_MODE', 'connect', $idShop);
 
         if ($sellingPartnerId !== '') {
@@ -136,7 +149,9 @@ class AmazonMarketplaceProOauthModuleFrontController extends ModuleFrontControll
         // Send the merchant back to the admin page they clicked Connect on.
         $returnUrl = (string) AmzproShop::get('AMZPRO_OAUTH_RETURN_URL', $idShop);
         AmzproShop::set('AMZPRO_OAUTH_RETURN_URL', '', $idShop);
-        if ($returnUrl !== '' && preg_match('#^https?://#i', $returnUrl)) {
+        if ($returnUrl !== '' && preg_match('#^https?://#i', $returnUrl)
+            && Tools::strtolower((string) parse_url($returnUrl, PHP_URL_HOST))
+                === Tools::strtolower((string) parse_url(Tools::getShopDomainSsl(true), PHP_URL_HOST))) {
             $sep = (strpos($returnUrl, '?') !== false) ? '&' : '?';
             Tools::redirect($returnUrl . $sep . 'mkpro_connected=1');
         }
@@ -151,6 +166,12 @@ class AmazonMarketplaceProOauthModuleFrontController extends ModuleFrontControll
             $message = $this->text($this->module->l('Your shop is now connected to Amazon. You can close this tab and return to the Amazon Marketplace Pro settings in your shop admin.', 'oauth'));
         }
         $this->htmlPage($this->text($this->module->l('Connected to Amazon', 'oauth')) . ' ✓', $message);
+    }
+
+    /** A form field, never an address parameter. */
+    private function posted($name)
+    {
+        return isset($_POST[$name]) && is_string($_POST[$name]) ? $_POST[$name] : '';
     }
 
     /**

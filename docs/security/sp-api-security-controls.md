@@ -112,7 +112,7 @@ own hosting and is not reachable by IntelliPresta.
 
 **File and configuration exposure.** An `.htaccess` in the relay directory
 denies HTTP access to `config.php`, `config.sample.php`, `secrets.php`,
-`secret-tool.php`, and any file matching `*.key`, `*.pem`, `*.env` or a leading
+`secret-tool.php`, `guard.php`, `connect-state.php`, and any file matching `*.key`, `*.pem`, `*.env` or a leading
 dot. Directory listing is disabled. Verified externally on 1 September 2026:
 `config.php`, `secrets.php` and `secret-tool.php` each return **403**, the
 directory index returns **403**, and the three live endpoints continue to

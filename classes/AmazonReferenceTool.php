@@ -302,7 +302,22 @@ class AmazonReferenceTool
 
     private static function escape($value)
     {
-        $value = str_replace(["\r", "\n", self::$SEPARATOR], ' ', (string) $value);
+        return self::spreadsheetSafe(str_replace(["\r", "\n", self::$SEPARATOR], ' ', (string) $value));
+    }
+
+    /**
+     * A cell a spreadsheet shows as text. One that starts with = + - @ or a
+     * tab would run as a formula, and names can come from Amazon. Plain
+     * numbers, such as a negative amount, are left as they are.
+     *
+     * @return string
+     */
+    public static function spreadsheetSafe($value)
+    {
+        $value = (string) $value;
+        if (preg_match('/^\s*[=+\-@]/', $value) && !preg_match('/^[+-]?\d+([.,]\d+)*$/D', trim($value))) {
+            return '\'' . $value;
+        }
 
         return $value;
     }

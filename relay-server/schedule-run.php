@@ -82,22 +82,7 @@ foreach ($shops as $url => $shop) {
         }
     }
 
-    $target = $url
-        . (strpos($url, '?') === false ? '?' : '&')
-        . 'token=' . rawurlencode($shop['token'])
-        . '&action=run_due';
-
-    $ch = curl_init($target);
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_TIMEOUT, SHOP_TIMEOUT);
-    curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);
-    curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);
-    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
-    curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
-    $body = curl_exec($ch);
-    $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $err = curl_error($ch);
-    curl_close($ch);
+    list($body, $code, $err) = ScheduleStore::request($url, $shop['token'], array('action' => 'run_due'), SHOP_TIMEOUT);
 
     $called++;
     $answer = $body === false ? null : json_decode($body, true);

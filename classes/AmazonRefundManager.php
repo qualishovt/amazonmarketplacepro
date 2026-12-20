@@ -69,12 +69,32 @@ class AmazonRefundManager
             `currency` VARCHAR(8) NOT NULL DEFAULT \'\',
             `lines_json` TEXT NULL,
             `feed_id` VARCHAR(64) NOT NULL DEFAULT \'\',
+            `status` VARCHAR(16) NOT NULL DEFAULT \'sent\',
             `id_employee` INT(11) NOT NULL DEFAULT 0,
             `date_add` DATETIME NOT NULL,
             PRIMARY KEY (`id_amazonmarketplacepro_refund`),
             KEY `id_order` (`id_order`)
         ) ENGINE=' . _MYSQL_ENGINE_ . ' DEFAULT CHARSET=utf8;');
+
+        // 1.7.0: pending (recorded, no answer yet), sent, or refused. Only a
+        // refused refund no longer counts against what can be refunded.
+        $cols = Db::getInstance()->executeS('SHOW COLUMNS FROM `' . _DB_PREFIX_ . 'amazonmarketplacepro_refund` LIKE \'status\'');
+        if (empty($cols)) {
+            Db::getInstance()->execute('ALTER TABLE `' . _DB_PREFIX_ . 'amazonmarketplacepro_refund`
+                ADD `status` VARCHAR(16) NOT NULL DEFAULT \'sent\' AFTER `feed_id`');
+        }
     }
+
+    /** Amazon refused the feed of a refund. */
+    public static function markRefused($feedId, $idShop)
+    {
+        self::ensureTable();
+        Db::getInstance()->execute('UPDATE `' . _DB_PREFIX_ . 'amazonmarketplacepro_refund` SET `status` = \'refused\'
+            WHERE `feed_id` = \'' . pSQL($feedId) . '\' AND `id_shop` = ' . (int) $idShop);
+    }
+
+    /** Amazon has taken no money for an order in one of these states. */
+    private static $notCharged = ['Pending', 'PendingAvailability', 'Canceled', 'Cancelled', 'Unfulfillable'];
 
     /**
      * What the order page shows and what can still be refunded.
@@ -88,7 +108,7 @@ class AmazonRefundManager
         self::ensureTable();
         $p = _DB_PREFIX_;
         $staged = Db::getInstance()->getRow('SELECT * FROM `' . _DB_PREFIX_ . 'amazonmarketplacepro_order`
-            WHERE `id_order` = ' . (int) $idOrder);
+            WHERE `id_order` = ' . (int) $idOrder . ' AND ' . AmzproShop::sqlWhere());
         if (!$staged) {
             return null;
         }
@@ -99,7 +119,8 @@ class AmazonRefundManager
         // Already refunded, per Amazon order item and for shipping / extra.
         $done = ['items' => [], 'shipping' => 0.0, 'extra' => 0.0, 'total' => 0.0];
         $history = Db::getInstance()->executeS('SELECT * FROM `' . _DB_PREFIX_ . 'amazonmarketplacepro_refund`
-            WHERE `amazon_order_id` = \'' . pSQL($staged['amazon_order_id']) . '\' ORDER BY `date_add` ASC');
+            WHERE `amazon_order_id` = \'' . pSQL($staged['amazon_order_id']) . '\' AND `status` <> \'refused\'
+            ORDER BY `date_add` ASC', true, false);
         foreach ((array) $history as $h) {
             $lines = json_decode((string) $h['lines_json'], true);
             foreach ((isset($lines['items']) ? $lines['items'] : []) as $code => $amount) {
@@ -162,6 +183,7 @@ class AmazonRefundManager
             'shipping_paid' => round($shipPaid, 2),
             'shipping_left' => round(max(0, $shipPaid - $done['shipping']), 2),
             'refunded_total' => round($done['total'], 2),
+            'total_left' => round(max(0, array_sum(array_column($items, 'paid')) + $shipPaid - $done['total']), 2),
             'history' => is_array($history) ? $history : [],
         ];
     }
@@ -186,6 +208,9 @@ class AmazonRefundManager
     {
         $l = AmazonI18n::get();
         $req = ['items' => [], 'shipping' => 0.0, 'extra' => 0.0, 'reason' => '', 'total' => 0.0];
+        if (in_array($data['order_status'], self::$notCharged, true)) {
+            return [$l->l('Amazon has not charged the buyer for this order, so there is nothing to refund.', 'amazonrefundmanager'), $req];
+        }
         $reason = isset($input['reason']) ? (string) $input['reason'] : '';
         if (!isset(self::reasons()[$reason])) {
             return [$l->l('Choose a reason for the refund.', 'amazonrefundmanager'), $req];
@@ -223,6 +248,12 @@ class AmazonRefundManager
         $req['total'] = round(array_sum($req['items']) + $req['shipping'] + $req['extra'], 2);
         if ($req['total'] <= 0) {
             return [$l->l('Enter an amount to refund.', 'amazonrefundmanager'), $req];
+        }
+        // The additional refund has no line of its own, so it is held to what
+        // is left of the whole order. All refunds together never exceed it.
+        if ($req['total'] > $data['total_left'] + 0.001) {
+            return [sprintf($l->l('At most %s can still be refunded for this order in total.', 'amazonrefundmanager'),
+                number_format($data['total_left'], 2, ',', '.')), $req];
         }
 
         return [null, $req];
@@ -281,6 +312,15 @@ class AmazonRefundManager
      */
     public static function submit(AmazonSpApiClient $client, $idOrder, array $input, $idEmployee = 0)
     {
+        // Checked and recorded by one request at a time: two employees, or a
+        // double click, cannot both refund the same amount.
+        return AmzproLock::run('refund:' . (int) $idOrder, function () use ($client, $idOrder, $input, $idEmployee) {
+            return self::submitLocked($client, $idOrder, $input, $idEmployee);
+        }, ['success' => false, 'error' => AmzproLock::busyMessage()], 300);
+    }
+
+    private static function submitLocked(AmazonSpApiClient $client, $idOrder, array $input, $idEmployee)
+    {
         $l = AmazonI18n::get();
         $data = self::orderData($idOrder);
         if ($data === null) {
@@ -296,13 +336,10 @@ class AmazonRefundManager
         $sellerId = (string) AmzproShop::get('AMZPRO_SELLER_ID', $data['id_shop']);
         $xml = self::buildXml($sellerId, $data['amazon_order_id'], $data, $req);
 
-        $feeds = new AmazonFeedManager($client, $data['marketplace_id'], $sellerId);
-        $feedId = $feeds->submitFeed('POST_PAYMENT_ADJUSTMENT_DATA', 'text/xml; charset=UTF-8', $xml, 1);
-        if ($feedId === false) {
-            return ['success' => false, 'error' => $feeds->getLastError()];
-        }
-
-        Db::getInstance()->insert('amazonmarketplacepro_refund', [
+        // Recorded before it is sent: if the request dies in between, the
+        // amount stays counted instead of becoming refundable again.
+        $db = Db::getInstance();
+        $recorded = $db->insert('amazonmarketplacepro_refund', [
             'id_shop' => (int) $data['id_shop'],
             'id_order' => (int) $idOrder,
             'amazon_order_id' => pSQL($data['amazon_order_id']),
@@ -310,10 +347,29 @@ class AmazonRefundManager
             'amount' => (float) $req['total'],
             'currency' => pSQL($data['currency']),
             'lines_json' => pSQL(json_encode(['items' => $req['items'], 'shipping' => $req['shipping'], 'extra' => $req['extra']])),
-            'feed_id' => pSQL($feedId),
+            'feed_id' => '',
+            'status' => 'pending',
             'id_employee' => (int) $idEmployee,
             'date_add' => date('Y-m-d H:i:s'),
         ]);
+        $idRefund = (int) $db->Insert_ID();
+        if (!$recorded || !$idRefund) {
+            return ['success' => false, 'error' => $db->getMsgError()];
+        }
+
+        $feeds = new AmazonFeedManager($client, $data['marketplace_id'], $sellerId);
+        $feedId = $feeds->submitFeed('POST_PAYMENT_ADJUSTMENT_DATA', 'text/xml; charset=UTF-8', $xml, 1);
+        if ($feedId === false) {
+            $error = $feeds->getLastError();
+            if ($feeds->isUncertain()) {
+                return ['success' => false, 'error' => $l->l('Amazon did not answer, so it is not certain whether the refund was accepted. Check the order in Seller Central. Until then the amount counts as refunded here.', 'amazonrefundmanager') . ' (' . $error . ')'];
+            }
+            $db->update('amazonmarketplacepro_refund', ['status' => 'refused'], '`id_amazonmarketplacepro_refund` = ' . $idRefund);
+
+            return ['success' => false, 'error' => $error];
+        }
+        $db->update('amazonmarketplacepro_refund', ['status' => 'sent', 'feed_id' => pSQL($feedId)],
+            '`id_amazonmarketplacepro_refund` = ' . $idRefund);
 
         return ['success' => true, 'feed_id' => $feedId, 'amount' => $req['total']];
     }

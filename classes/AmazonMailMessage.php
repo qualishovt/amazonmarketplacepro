@@ -62,6 +62,17 @@ class AmazonMailMessage
         return '';
     }
 
+    /**
+     * The receiving mail server checked the sender and the check failed. A
+     * server that writes no result is not held against the message.
+     *
+     * @return bool
+     */
+    public function authenticationFailed()
+    {
+        return (bool) preg_match('/\bdmarc\s*=\s*fail\b/i', $this->header('authentication-results'));
+    }
+
     /** @return string the text of the message, preferring text/plain over HTML */
     public function text()
     {

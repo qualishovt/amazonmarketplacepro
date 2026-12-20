@@ -57,10 +57,11 @@ class AmazonMarketplaceProCronModuleFrontController extends ModuleFrontControlle
         // The shop in the URL, and its own token: another shop's token does
         // not open this shop's schedule.
         $idShop = AmzproShop::id();
-        $token = Tools::getValue('token');
+        $token = $this->givenToken();
         $expectedToken = AmzproShop::get('AMZPRO_CRON_TOKEN', $idShop);
 
         if (!$expectedToken || !hash_equals((string) $expectedToken, (string) $token)) {
+            $this->logRefused($idShop);
             $this->jsonResponse(['success' => false, 'error' => 'Invalid or missing cron token.'], 403);
 
             return;
@@ -108,6 +109,40 @@ class AmazonMarketplaceProCronModuleFrontController extends ModuleFrontControlle
         AmazonScheduler::noteManualRun($action, $result);
 
         $this->jsonResponse($result);
+    }
+
+    /**
+     * The token of the request: from the X-Amzpro-Token header, which stays
+     * out of access logs. The address parameter is still read, because cron
+     * lines set up before 1.7.0 use it.
+     */
+    private function givenToken()
+    {
+        if (isset($_SERVER['HTTP_X_AMZPRO_TOKEN'])) {
+            return (string) $_SERVER['HTTP_X_AMZPRO_TOKEN'];
+        }
+        $token = Tools::getValue('token');
+
+        return is_string($token) ? $token : '';
+    }
+
+    /**
+     * Record a call with a wrong token and where it came from. Once a minute
+     * per address, so that guessing does not fill the log.
+     */
+    private function logRefused($idShop)
+    {
+        $ip = (string) Tools::getRemoteAddr();
+        if (!AmzproLock::once('cronfail:' . hash('sha256', $ip), 60)) {
+            return;
+        }
+        Db::getInstance()->insert('amazonmarketplacepro_log', [
+            'id_shop' => (int) $idShop,
+            'level' => 'warning',
+            'source' => 'cron',
+            'message' => pSQL('Refused: wrong or missing cron token, from ' . $ip),
+            'date_add' => date('Y-m-d H:i:s'),
+        ]);
     }
 
     /**

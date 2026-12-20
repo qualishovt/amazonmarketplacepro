@@ -186,6 +186,14 @@ class AmazonVcsInvoiceUploader
             }
         }
 
+        // 2 = being sent. Claimed before the feed, so that two runs, or a run
+        // that dies after sending, do not upload the invoice twice.
+        if (!$this->setUploaded($amazonOrderId, 2, 0)) {
+            $this->lastError = AmzproLock::busyMessage();
+
+            return false;
+        }
+
         require_once dirname(__FILE__) . '/AmazonFeedManager.php';
         $feeds = new AmazonFeedManager($this->client, $this->marketplaceId, $this->sellerId);
         $feeds->setMock($this->useMock);
@@ -204,17 +212,33 @@ class AmazonVcsInvoiceUploader
 
         if ($feedId === false) {
             $this->lastError = $feeds->getLastError();
+            if (!$feeds->isUncertain()) {
+                $this->setUploaded($amazonOrderId, 0, 2);
+            }
 
             return false;
         }
+        $this->setUploaded($amazonOrderId, 1, 2);
 
+        return true;
+    }
+
+    /**
+     * Move an order's invoice from one state to the next: 0 to send, 2 being
+     * sent, 1 sent.
+     *
+     * @return bool false when it was not in state $from
+     */
+    private function setUploaded($amazonOrderId, $to, $from)
+    {
         Db::getInstance()->execute(
             'UPDATE `' . _DB_PREFIX_ . 'amazonmarketplacepro_order`
-             SET `vcs_uploaded` = 1, `date_upd` = \'' . pSQL(date('Y-m-d H:i:s')) . '\'
+             SET `vcs_uploaded` = ' . (int) $to . ', `date_upd` = \'' . pSQL(date('Y-m-d H:i:s')) . '\'
              WHERE `amazon_order_id` = \'' . pSQL($amazonOrderId) . '\'
+               AND `vcs_uploaded` = ' . (int) $from . '
                AND ' . AmzproShop::sqlWhere()
         );
 
-        return true;
+        return (int) Db::getInstance()->Affected_Rows() === 1;
     }
 }

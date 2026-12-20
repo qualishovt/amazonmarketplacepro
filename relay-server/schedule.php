@@ -27,6 +27,11 @@
 
 header('Content-Type: application/json; charset=utf-8');
 
+header('Cache-Control: no-store');
+header_remove('X-Powered-By');
+
+require_once dirname(__FILE__) . '/connect-state.php';
+require_once dirname(__FILE__) . '/guard.php';
 require_once dirname(__FILE__) . '/schedule-store.php';
 
 /** Answer and stop. */
@@ -41,6 +46,14 @@ if (!isset($_SERVER['REQUEST_METHOD']) || $_SERVER['REQUEST_METHOD'] !== 'POST')
     reply(array('success' => false, 'error' => 'POST only.'), 405);
 }
 
+if (!ipresta_within_limit('schedule:' . ipresta_client_ip(), 30)) {
+    if (ipresta_within_limit('schedule-429:' . ipresta_client_ip(), 1)) {
+        ipresta_log_failure('schedule', '', 'too_many_requests');
+    }
+    header('Retry-After: ' . IPRESTA_WINDOW);
+    reply(array('success' => false, 'error' => 'Too many requests. Try again in ten minutes.'), 429);
+}
+
 $action = isset($_POST['action']) ? (string) $_POST['action'] : '';
 $cronUrl = isset($_POST['cron_url']) ? trim((string) $_POST['cron_url']) : '';
 $token = isset($_POST['token']) ? trim((string) $_POST['token']) : '';
@@ -51,13 +64,43 @@ if ($cronUrl === '' || $token === '') {
 
 $store = new ScheduleStore();
 
-if ($action === 'unregister') {
-    $store->remove($cronUrl);
-    reply(array('success' => true, 'message' => 'Removed from the scheduler.'));
+if ($action !== 'register' && $action !== 'unregister') {
+    reply(array('success' => false, 'error' => 'Unknown action.'), 400);
 }
 
-if ($action !== 'register') {
-    reply(array('success' => false, 'error' => 'Unknown action.'), 400);
+/**
+ * Does this shop answer with the token it gave? Proof that whoever asks
+ * controls the shop.
+ *
+ * @return array array(bool, the connection error or '')
+ */
+function proves_control($cronUrl, $token)
+{
+    $nonce = bin2hex(openssl_random_pseudo_bytes(16));
+    list($body, , $error) = ScheduleStore::request($cronUrl, $token, array('action' => 'verify', 'nonce' => $nonce), 15);
+    $answer = $body === false ? null : json_decode($body, true);
+
+    return array(is_array($answer) && !empty($answer['success']) && isset($answer['nonce'])
+        && hash_equals($nonce, (string) $answer['nonce']), $body === false ? $error : '');
+}
+
+/* ── Remove a shop ─────────────────────────────────────────────────────── */
+
+if ($action === 'unregister') {
+    // The token it was registered with, or the one the shop uses now. The
+    // answer is the same for a shop we do not know, so nobody can find out
+    // which shops are registered.
+    $known = $store->get($cronUrl);
+    $ok = $known && hash_equals((string) $known['token'], $token);
+    if ($known && !$ok) {
+        list($ok) = proves_control($cronUrl, $token);
+    }
+    if (!$ok) {
+        ipresta_log_failure('schedule', $token, 'unregister_refused');
+        reply(array('success' => false, 'error' => 'This shop is not registered, or the token is not the right one.'), 403);
+    }
+    $store->remove($cronUrl);
+    reply(array('success' => true, 'message' => 'Removed from the scheduler.'));
 }
 
 /* ── The address has to be one we are willing to call ──────────────────── */
@@ -69,33 +112,15 @@ if ($why !== null) {
 
 /* ── Prove the shop asked for this ─────────────────────────────────────── */
 
-$nonce = bin2hex(openssl_random_pseudo_bytes(16));
-$probe = $cronUrl
-    . (strpos($cronUrl, '?') === false ? '?' : '&')
-    . 'token=' . rawurlencode($token)
-    . '&action=verify&nonce=' . rawurlencode($nonce);
-
-$ch = curl_init($probe);
-curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-curl_setopt($ch, CURLOPT_TIMEOUT, 15);
-curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 8);
-curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);   // a redirect could leave the checks behind
-curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
-curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
-$body = curl_exec($ch);
-$curlError = curl_error($ch);
-curl_close($ch);
-
-if ($body === false) {
+list($proven, $unreachable) = proves_control($cronUrl, $token);
+if ($unreachable !== '') {
     reply(array(
         'success' => false,
-        'error' => 'The scheduler could not reach this shop: ' . $curlError,
+        'error' => 'The scheduler could not reach this shop: ' . $unreachable,
     ), 400);
 }
-
-$answer = json_decode($body, true);
-if (!is_array($answer) || empty($answer['success']) || !isset($answer['nonce'])
-    || !hash_equals($nonce, (string) $answer['nonce'])) {
+if (!$proven) {
+    ipresta_log_failure('schedule', $token, 'register_refused');
     reply(array(
         'success' => false,
         'error' => 'The shop did not confirm the registration. Check that the cron token is correct.',

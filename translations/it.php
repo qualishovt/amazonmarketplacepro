@@ -650,6 +650,7 @@ $_MODULE['<{amazonmarketplacepro}prestashop>configure_5dcfc8b3e277e63e35c78e83f4
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_2d13df6f8b5e4c5af9f87e0dc39df69d'] = 'In sospeso';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_e6f641ae8ac72385a9556588b0cac77c'] = 'Elaborato';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_cc61945cbbf46721a053467c395c666f'] = 'Rimborsato';
+$_MODULE['<{amazonmarketplacepro}prestashop>configure_fc8825b72859a8128f91e50214d9ba36'] = 'Da controllare a mano';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_667074b970db01f5235204c15d8c6371'] = 'Nessun reso importato per ora.';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_c2241488f9dfa297b1e361ab09cfa574'] = 'Multi-account';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_28f06966dcb45a5b287d0a09eb5995c7'] = 'Inventario FBA';
@@ -703,6 +704,7 @@ $_MODULE['<{amazonmarketplacepro}prestashop>configure_4457d440870ad6d42bab9082d9
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_67f8ffbb82cb21d703fb86b07b630e31'] = 'Prezzo minimo';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_444c1f1ec219c52c3dc35798fd79be3d'] = 'Prezzo massimo';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_a77aba45a3ec1b71faae9e22c90c073f'] = 'Salva la regola';
+$_MODULE['<{amazonmarketplacepro}prestashop>configure_6c051fac99d4ede8bb36df7475f45801'] = 'Senza un prezzo minimo, una regola non scende mai sotto la metà del prezzo del prodotto nel negozio.';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_be04916d3eea6aed5bf0795825450d48'] = 'Min/Max';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_cec315e3d0975e5cc2811d5d8725f149'] = 'fisso';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_1b7592e884a92e242f6ef8370ad0f0d9'] = 'Nessuna regola di prezzo configurata.';
@@ -1075,6 +1077,7 @@ $_MODULE['<{amazonmarketplacepro}prestashop>order_panel_62474cb80db2fd5881d17075
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_4e3afdcdb9271864468bac7ec14926ae'] = 'Amazon Marketplace Pro';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_c6fa2b1a74eaf779ea99a68ed3bcded0'] = 'Integrazione completa con Amazon: sincronizza i prodotti, importa gli ordini, aggiorna giacenze e prezzi, invia le spedizioni, gestisci i resi — tutto in automatico.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_0114db3781b289df895a1aa6cc0c17d3'] = 'Sei sicuro? Tutti i dati di sincronizzazione con Amazon verranno rimossi.';
+$_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_4b3e2e5e98e4ffff82282c417dfeda18'] = 'La connessione ad Amazon salvata non è più leggibile, perché la chiave di sicurezza di questo negozio è cambiata. Connettiti di nuovo ad Amazon. Inserisci di nuovo anche la password della casella di posta, se ne usi una, e controlla l\'indirizzo cron.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_850752018b41496b5681e82f07fa7116'] = 'Attività salvata.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_637375851ecdfa8746f9b5c2d4af2e33'] = 'Non è stato possibile salvare questa attività: tipo di attività sconosciuto.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_0fd4db86be4104d649c7c800146bdbdb'] = 'Attività attivata.';
@@ -1208,11 +1211,13 @@ $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_3730cfcc28f4449
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_8449bbbf4c92d20947afb8cd81ba97f1'] = 'In allegato trovi la tua fattura.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_1f9661c44455ed478596a2bfb382dfe5'] = 'Ordine Amazon';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_149ad34562bd32ca88aac01cd023fce5'] = 'Ordine non trovato.';
+$_MODULE['<{amazonmarketplacepro}prestashop>amazonmarketplacepro_af05ec340fd1482764ac07fca1efc1c2'] = 'Non hai accesso al negozio di questo ordine.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonbuyerinbox_accfe788a2b9274498371347e10a067c'] = 'L\'estensione PHP OpenSSL non è abilitata su questo server, quindi le risposte degli acquirenti non possono essere lette. Chiedi al tuo hosting di abilitarla.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonbuyerinbox_0cec433ecc2af918062b2d0f44d6a4a1'] = 'I messaggi in arrivo degli acquirenti sono disattivati nelle impostazioni del modulo.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonbuyerinbox_3d1bc36bfdb05246096bb9efc4a6fc8f'] = 'Devi prima configurare l\'host e l\'utente della casella.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonbuyerinbox_72ddec039cbd50e29be2abd0b99b73eb'] = 'Non è stato possibile aprire la casella: %s';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonbuyerinbox_e394167c87d496c1b240847b81127aaf'] = '%s: messaggio ricevuto per un ordine che questo negozio non ha importato.';
+$_MODULE['<{amazonmarketplacepro}prestashop>amazonbuyerinbox_df5d731b9b3adc0568096bae7b558cdf'] = '%s: un messaggio che cita questo ordine non proveniva da un indirizzo Amazon, quindi è stato lasciato nella casella di posta.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonbuyerinbox_a0e850e75a1e9bce3b5f59cc6941696a'] = '%s: non è stato possibile aprire una discussione del servizio clienti.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonbuyermessaging_415c4fc712fcf0f0fa90ac077b0b381b'] = 'Questo ordine appartiene a un altro negozio. Seleziona quel negozio in alto nella pagina per gestirlo.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonbuyermessaging_2115780cc1cc6527b97631712dd4588a'] = 'L\'ID dell\'ordine e il tipo di messaggio sono obbligatori.';
@@ -1312,14 +1317,17 @@ $_MODULE['<{amazonmarketplacepro}prestashop>amazonreferencetool_4ff6ed4b3bbb4ce0
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonreferencetool_c0c3dfaba50c0559a4a018dae83c93a4'] = 'Riga %1$d: %2$s non è un prodotto di questo negozio, quindi è stato lasciato invariato.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonreferencetool_75ab8bb520f356ba95b85ad79b1e17b8'] = 'Riga %1$d: il riferimento \'%2$s\' è già usato alla riga %3$s.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonreferencetool_c8073df7833c5ad50a82ea2bc6058507'] = 'Riga %1$d: non è stato possibile aggiornare %2$s.';
+$_MODULE['<{amazonmarketplacepro}prestashop>amazonrefundmanager_0582f3191152174f784b8ea19086c9ca'] = 'Amazon non ha addebitato questo ordine all\'acquirente, quindi non c\'è nulla da rimborsare.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrefundmanager_57c6b317daef3c538077cee88146f6e0'] = 'Scegli un motivo per il rimborso.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrefundmanager_32296724fc7b48730f99dbb727fc417b'] = 'Questo articolo non fa parte dell\'ordine.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrefundmanager_6d04ce5d89f9ab7592601fddece5c43e'] = 'Per %2$s si possono ancora rimborsare al massimo %1$s.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrefundmanager_13361bf1d250ac81fb528546452dbb36'] = 'Della spedizione si possono ancora rimborsare al massimo %s.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrefundmanager_2aea767fb10a967fe3eff28747413a0a'] = 'L\'ordine non ha articoli Amazon a cui associare il rimborso.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrefundmanager_d654718dbfd1f1a2c8b40e76c01e40ed'] = 'Inserisci un importo da rimborsare.';
+$_MODULE['<{amazonmarketplacepro}prestashop>amazonrefundmanager_c173d29785fc4ebffc5a52ec71adea4d'] = 'In totale, per questo ordine si possono ancora rimborsare al massimo %s.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrefundmanager_f94556083167eaf30390af694a648501'] = 'Questo ordine non proviene da Amazon.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrefundmanager_ad5bbb7d706e670648c8a1f1f5218dde'] = 'Amazon rimborsa da sé gli ordini che ha evaso (FBA).';
+$_MODULE['<{amazonmarketplacepro}prestashop>amazonrefundmanager_6dff5df550e0de1b3998f22efa8b7ba0'] = 'Amazon non ha risposto, quindi non è certo che il rimborso sia stato accettato. Controlla l\'ordine in Seller Central. Fino ad allora l\'importo risulta qui come rimborsato.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrelayschedule_ff9273fe9a8e4d14da0900c8784ca209'] = 'Questo negozio non ha ancora un token cron. Salva le impostazioni una volta e riprova.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrelayschedule_6e8d178fcc5967e0342706ddb0b58f3d'] = 'Lo scheduler richiede che il negozio sia raggiungibile via HTTPS, e l\'indirizzo di questo negozio è %s. Attiva SSL in Parametri Negozio > Generale, poi registra di nuovo.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrelayschedule_aee9784c03b80d38d3271cde2b252b8d'] = 'Errore sconosciuto';
@@ -1328,6 +1336,7 @@ $_MODULE['<{amazonmarketplacepro}prestashop>amazonrelayschedule_7f9f33660618c2d5
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrelayschedule_deaa9a4b156ce2f593ddaefaa2947650'] = 'Lo scheduler ha risposto con HTTP %d.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrepricingengine_925d544a0bfb2367fa854ffa7f9f5e8c'] = 'Nessun prodotto con ASIN trovato. Sincronizza prima i prodotti.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrepricingengine_10184b7bb4a991f25e1bc9f742e3b343'] = 'Nessuna regola di prezzo attiva trovata.';
+$_MODULE['<{amazonmarketplacepro}prestashop>amazonrepricingengine_4ca518c6f56110a3bcdd151a5b687a7b'] = '%s: nessun nuovo prezzo. La regola non ha un prezzo minimo e non c\'è un prezzo del negozio con cui confrontare.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrepricingengine_efe2f9e5767d2f4a124b23c03e3fea56'] = 'Non è possibile inviare i prezzi: il tuo ID venditore manca. Fai clic su «Connetti ad Amazon» in Impostazioni > Connessione per completarlo.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrepricingengine_7a96fa2c7f4b5f54cc9d259f3d294026'] = '%1$s: prezzo non inviato, l\'offerta non è stata trovata su Amazon.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonrepricingengine_d24660e3a47f41df074185a9d413cd98'] = 'Questa regola di prezzo non è stata trovata. Ricarica la pagina e riprova.';
@@ -1335,7 +1344,7 @@ $_MODULE['<{amazonmarketplacepro}prestashop>amazonrepricingengine_1e7a8ec01449fe
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonreturnmanager_6fb566fa8bacbd6c6a26f12a3211fd30'] = 'Reso #%1$d: ordine PrestaShop #%2$d non trovato';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonreturnmanager_6e30429e20c1e0f665bc2a1db9569a54'] = 'Ordine #%1$d (Amazon: %2$s) annullato';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonreturnmanager_a76cecd018d74cfb13dc6a61ba8d8394'] = 'Nota di credito #%1$d creata per l\'ordine #%2$d';
-$_MODULE['<{amazonmarketplacepro}prestashop>amazonreturnmanager_85ff82f7cc24a802238b37c686f1b894'] = 'Reso elaborato per l\'ordine #%d (nessuna nota di credito — reso parziale)';
+$_MODULE['<{amazonmarketplacepro}prestashop>amazonreturnmanager_c254f6b9a1477be1c6b70c4bf5eaedd0'] = 'Ordine n. %1$d: nessun prodotto corrisponde allo SKU reso %2$s, quindi non è stata creata alcuna nota di credito. Creala a mano nell\'ordine.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonreviewrequester_9fd756bf8e751198dfe9c3847acc8669'] = 'L\'ID dell\'ordine è obbligatorio.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonreviewrequester_415c4fc712fcf0f0fa90ac077b0b381b'] = 'Questo ordine appartiene a un altro negozio. Seleziona quel negozio in alto nella pagina per gestirlo.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonreviewrequester_2f242591b2f01a1badafb3f14f478c06'] = 'Amazon non consente una richiesta di recensione per questo ordine (già inviata, fuori dalla finestra di 5-30 giorni o l\'acquirente ha rifiutato le comunicazioni).';
@@ -1347,6 +1356,7 @@ $_MODULE['<{amazonmarketplacepro}prestashop>amazontaskrunner_9673e2e8dd54fd2115d
 $_MODULE['<{amazonmarketplacepro}prestashop>amazontaskrunner_0c14dc1cb94bac33466f502e752544a1'] = 'Saltato: il caricamento fatture VCS è disattivato nelle impostazioni del modulo.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazontaskrunner_1966e79a02008a352d2d05e85af828ee'] = 'Questo negozio non è ancora connesso ad Amazon. Usa il pulsante «Connetti ad Amazon» nelle impostazioni del modulo.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonvcsinvoiceuploader_bf44639780b5447bc7cd9413833c68b6'] = 'Questo ordine appartiene a un altro negozio. La sua fattura viene caricata quando quel negozio esegue l\'attività.';
+$_MODULE['<{amazonmarketplacepro}prestashop>amzprolock_b137b234aba4c39d6d31875b329041e1'] = 'Questa operazione è già in corso. Riprova tra qualche minuto.';
 $_MODULE['<{amazonmarketplacepro}prestashop>amzproshop_116e12f7856e251ea6575a54ed4f1623'] = 'Seleziona prima un negozio in alto nella pagina: questa funzione opera su un negozio alla volta.';
 $_MODULE['<{amazonmarketplacepro}prestashop>oauth_1be415f041c0d8f2e10093a7b4236694'] = 'Connessione non riuscita';
 $_MODULE['<{amazonmarketplacepro}prestashop>oauth_f8e59e0e145cfcc310529882ee472f72'] = 'Questo link di connessione non è valido o è scaduto. Torna al pannello di amministrazione di PrestaShop e fai di nuovo clic su «Connetti ad Amazon».';

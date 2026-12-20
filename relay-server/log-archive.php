@@ -157,7 +157,7 @@ function isProtectedTarget($path)
     // The files the deny rules name explicitly.
     $exact = array(
         'config.php', 'config.sample.php', 'secrets.php',
-        'secret-tool.php', 'log-archive.php',
+        'secret-tool.php', 'log-archive.php', 'guard.php', 'connect-state.php',
     );
     if (in_array($name, $exact, true)) {
         return true;
@@ -172,6 +172,18 @@ function isProtectedTarget($path)
     // .ipresta-key, backup-secrets.php, id_rsa, wp-config.php and the rest
     // of what scanners routinely walk through.
     return (bool) preg_match('/(key|secret|passwd|password|credential|id_rsa|\benv\b)/', $name);
+}
+
+/**
+ * A log line without the query strings of the request and the referrer. They
+ * hold one-time codes and connection states, which a year's archive does not
+ * need: the path is enough to review.
+ *
+ * @return string
+ */
+function withoutQuery($line)
+{
+    return preg_replace('/\?[^\s"]*/', '?...', $line);
 }
 
 /**
@@ -244,7 +256,7 @@ switch ($command) {
                 if (!isset($buckets[$month])) {
                     $buckets[$month] = '';
                 }
-                $buckets[$month] .= $line;
+                $buckets[$month] .= withoutQuery($line);
                 $added++;
             }
             $offsets[$log] = ftell($fh);
@@ -259,6 +271,24 @@ switch ($command) {
 
         file_put_contents($stateFile, json_encode($offsets));
         @chmod($stateFile, 0600);
+
+        // Archives written before December 2026 still had query strings.
+        $marker = $archiveDir . '/.queries-removed';
+        if (!is_file($marker)) {
+            foreach ((array) glob($archiveDir . '/*.log') as $f) {
+                $tmp = $f . '.tmp';
+                $in = fopen($f, 'rb');
+                $out = fopen($tmp, 'wb');
+                while (($line = fgets($in)) !== false) {
+                    fwrite($out, withoutQuery($line));
+                }
+                fclose($in);
+                fclose($out);
+                chmod($tmp, 0600);
+                rename($tmp, $f);
+            }
+            touch($marker);
+        }
 
         // Prune anything past the retention window.
         $cutoff = date('Y-m', strtotime('-' . RETENTION_MONTHS . ' months'));
@@ -364,6 +394,28 @@ switch ($command) {
         } else {
             $served = array();
             echo "\nNo requests for protected files.\n";
+        }
+
+        // Refused token and scheduler requests, written by guard.php.
+        $connectDir = getenv('IPRESTA_CONNECT_DIR') ? getenv('IPRESTA_CONNECT_DIR') : getenv('HOME') . '/ipresta-connect';
+        $refused = array();
+        foreach ((array) glob($connectDir . '/failures/*.log') as $f) {
+            if (basename($f, '.log') < gmdate('Y-m', strtotime('-' . RETENTION_MONTHS . ' months'))) {
+                unlink($f);
+                continue;
+            }
+            foreach (file($f, FILE_IGNORE_NEW_LINES) as $line) {
+                $c = explode("\t", $line);
+                if (count($c) === 5 && strtotime($c[0] . ' UTC') >= $since) {
+                    $k = $c[1] . '  ' . $c[2] . '  ' . $c[4];
+                    $refused[$k] = isset($refused[$k]) ? $refused[$k] + 1 : 1;
+                }
+            }
+        }
+        echo "\nRefused token and scheduler requests (" . array_sum($refused) . "):\n";
+        arsort($refused);
+        foreach (array_slice($refused, 0, 20, true) as $k => $v) {
+            printf("  %-60s %d\n", $k, $v);
         }
 
         echo "\nReviewed on " . date('Y-m-d') . ". Record anything acted on in the repository.\n";

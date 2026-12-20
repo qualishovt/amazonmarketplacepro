@@ -1491,7 +1491,7 @@
                     <strong>{l s='My own server cron' mod='amazonmarketplacepro'}</strong><br/>
                     {l s='Add this one line to your hosting control panel or crontab. Nothing sits between your shop and its schedule, which is why this is the recommendation.' mod='amazonmarketplacepro'}
                     <br/><br/>
-                    {if !$mkpro_read_only}<code style="font-size:11px; word-break:break-all;">*/5 * * * * curl -s "{$cron_run_due_url|escape:'htmlall':'UTF-8'}" &gt; /dev/null 2&gt;&amp;1</code>{/if}
+                    {if !$mkpro_read_only}<code style="font-size:11px; word-break:break-all;">*/5 * * * * curl -s -H "X-Amzpro-Token: {$mkpro_cron_token|escape:'htmlall':'UTF-8'}" "{$cron_run_due_url|escape:'htmlall':'UTF-8'}" &gt; /dev/null 2&gt;&amp;1</code>{/if}
                     <br/><br/>
                     <span class="help-block" style="margin-bottom:0;">
                         {l s='Each call runs only what the table below says is due, so a five minute cron does not mean a five minute sync.' mod='amazonmarketplacepro'}
@@ -2652,6 +2652,8 @@
                                     <span class="badge badge-info">{l s='Processed' mod='amazonmarketplacepro'}</span>
                                 {elseif $ret.return_status == 'refunded'}
                                     <span class="badge badge-success">{l s='Refunded' mod='amazonmarketplacepro'}</span>
+                                {elseif $ret.return_status == 'manual' || $ret.return_status == 'processing'}
+                                    <span class="badge badge-danger">{l s='Check by hand' mod='amazonmarketplacepro'}</span>
                                 {else}
                                     <span class="badge badge-default">{$ret.return_status|escape:'htmlall':'UTF-8'}</span>
                                 {/if}
@@ -2842,6 +2844,7 @@
             <input type="number" step="0.01" id="max-price" class="form-control" placeholder="{l s='Max Price' mod='amazonmarketplacepro'}" style="width:100px" />
             <button type="button" id="btn-save-rule" class="btn btn-primary"><i class="icon-save"></i> {l s='Save Rule' mod='amazonmarketplacepro'}</button>
         </div>
+        <p class="help-block">{l s='Without a minimum price, a rule never goes below half of the product\'s shop price.' mod='amazonmarketplacepro'}</p>
         <table class="table" id="rules-table">
             <thead><tr><th>{l s='Name' mod='amazonmarketplacepro'}</th><th>{l s='Type' mod='amazonmarketplacepro'}</th><th>{l s='Adjustment' mod='amazonmarketplacepro'}</th><th>{l s='Min/Max' mod='amazonmarketplacepro'}</th><th>{l s='Active' mod='amazonmarketplacepro'}</th><th></th></tr></thead>
             <tbody>

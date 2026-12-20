@@ -406,6 +406,10 @@ class AmazonPiiPurger
             'shop_side' => (bool) AmzproShop::get('AMZPRO_PII_PURGE_PS', $idShop),
         ];
 
+        // Downloaded report files follow the same window.
+        require_once dirname(__FILE__) . '/AmazonReportManager.php';
+        AmazonReportManager::deleteOldFiles(self::retentionDays($idShop), $idShop);
+
         // Collect the linked PrestaShop orders before clearing, because the
         // shop-side step needs them and the rows stop being identifiable as
         // "just purged" once pii_purged_at is set.
@@ -549,6 +553,8 @@ class AmazonPiiPurger
             }
         }
 
+        $this->purgeMessages($ids, $now);
+
         $shopSideShops = $this->shopSideShopIds($idShop);
         foreach (array_keys($customerIds) as $idCustomer) {
             if (!$this->customerIsAmazonOnly($idCustomer, $shopSideShops)) {
@@ -567,6 +573,28 @@ class AmazonPiiPurger
         }
 
         return $result;
+    }
+
+    /**
+     * Clear the buyer messages the module filed in Customer Service for these
+     * orders, and the buyer's address on their threads. The employees' own
+     * replies stay.
+     *
+     * @param int[] $orderIds
+     */
+    private function purgeMessages(array $orderIds, $now)
+    {
+        $threads = Db::getInstance()->executeS('SELECT `id_customer_thread` FROM `' . _DB_PREFIX_ . 'customer_thread`
+            WHERE `id_order` IN (' . implode(', ', array_map('intval', $orderIds)) . ')');
+        foreach ((array) $threads as $t) {
+            $id = (int) $t['id_customer_thread'];
+            Db::getInstance()->execute('UPDATE `' . _DB_PREFIX_ . 'customer_message`
+                SET `message` = \'[Amazon buyer message deleted after the retention period]\', `date_upd` = \'' . pSQL($now) . '\'
+                WHERE `id_customer_thread` = ' . $id . ' AND `id_employee` = 0 AND `message` LIKE \'Amazon order %\'');
+            Db::getInstance()->execute('UPDATE `' . _DB_PREFIX_ . 'customer_thread`
+                SET `email` = \'purged-' . $id . '@marketplace.invalid\'
+                WHERE `id_customer_thread` = ' . $id . ' AND `email` LIKE \'%amazon%\'');
+        }
     }
 
     /**
