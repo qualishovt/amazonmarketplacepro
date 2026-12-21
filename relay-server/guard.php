@@ -16,8 +16,10 @@
  * value this relay makes for itself (shop-keys/.master), so shop keys are not
  * stored; only a marker (the token's hash) says that this token needs one.
  * Not derived from the client secret: that one is renewed every year, and all
- * shops would have to connect again. Shops connected before December 2026 have no marker
- * and go on without a signature until they connect again.
+ * shops would have to connect again. Shops connected before December 2026 have
+ * no marker and go on without a signature until IPRESTA_UNSIGNED_UNTIL; after
+ * that they are refused until they connect again. Until then, each unsigned
+ * token leaves a dated note in unsigned/, so we can see who still has to.
  *
  * Everything is kept outside the web root, in IPRESTA_CONNECT_DIR.
  *
@@ -26,6 +28,11 @@
 
 define('IPRESTA_WINDOW', 600);
 define('IPRESTA_CLOCK', 300);
+// From this moment (1 February 2027, UTC) every token request must be signed.
+// Shops connected before 1.7.0 have to connect again before then.
+if (!defined('IPRESTA_UNSIGNED_UNTIL')) {
+    define('IPRESTA_UNSIGNED_UNTIL', 1801440000);
+}
 
 /**
  * A folder under the relay's private one, created when missing.
@@ -166,7 +173,8 @@ function ipresta_require_shop_key($refreshToken)
 /**
  * Check the signature of a token request.
  *
- * @return string|null null when it may go on, else 'signature' or 'clock'
+ * @return string|null null when it may go on, else 'signature', 'unsigned'
+ *                     or 'clock'
  */
 function ipresta_check_shop_key($refreshToken, $ts, $sig)
 {
@@ -175,6 +183,14 @@ function ipresta_check_shop_key($refreshToken, $ts, $sig)
         return 'signature';
     }
     if ($sig === '' && !is_file($dir . '/' . hash('sha256', $refreshToken))) {
+        if (time() >= IPRESTA_UNSIGNED_UNTIL) {
+            return 'unsigned';
+        }
+        $notes = ipresta_private_dir('unsigned');
+        if ($notes !== null) {
+            @file_put_contents($notes . '/' . substr(hash('sha256', $refreshToken), 0, 16), gmdate('Y-m-d'));
+        }
+
         return null;
     }
     $key = ipresta_shop_key($refreshToken);

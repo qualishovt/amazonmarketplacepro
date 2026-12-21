@@ -117,7 +117,7 @@ class AmazonMarketplacePro extends Module
     {
         $this->name = 'amazonmarketplacepro';
         $this->tab = 'market_place';
-        $this->version = '1.7.0';
+        $this->version = '1.7.1';
         $this->author = 'IntelliPresta';
         $this->need_instance = 1;
         $this->module_key = '90cd26f4540f01bccf36d740e046dea1';
@@ -406,7 +406,7 @@ class AmazonMarketplacePro extends Module
             'AMZPRO_IMAP_USER', 'AMZPRO_IMAP_PASSWORD', 'AMZPRO_IMAP_FOLDER', 'AMZPRO_IMAP_SSL',
             'AMZPRO_CRON_MODE', 'AMZPRO_CRON_LOCK', 'AMZPRO_RELAY_REGISTERED', 'AMZPRO_RELAY_SINCE', 'AMZPRO_ORDER_MARKETPLACES', 'AMZPRO_OFFER_OPTIONS',
             'AMZPRO_RELAY_ERROR', 'AMZPRO_RELAY_CRON_URL', 'AMZPRO_SHOP_SCHEMA',
-            'AMZPRO_RELAY_KEY', 'AMZPRO_RELAY_KEY_SANDBOX', 'AMZPRO_ACCESS_CACHE',
+            'AMZPRO_RELAY_KEY', 'AMZPRO_RELAY_KEY_SANDBOX', 'AMZPRO_ACCESS_CACHE', 'AMZPRO_CRON_ADDRESS_SEEN',
         ];
         // deleteByName() removes the value for all shops and every shop's own.
         foreach ($keys as $k) {
@@ -458,6 +458,18 @@ class AmazonMarketplacePro extends Module
         $shopErrors = [];
         if (!AmzproShop::isAllShops() && AmzproShop::hasUnreadableSecret()) {
             $shopErrors[] = $this->l('The stored Amazon connection can no longer be read, because this shop\'s security key has changed. Connect to Amazon again. Enter the mailbox password again too, if you use one, and check the cron address.');
+        }
+        // Connected before 1.7.0: the relay gave no key, so token requests
+        // are unsigned. The relay refuses those from 1 February 2027.
+        if (!AmzproShop::isAllShops() && !AmazonSpApiClient::isSandboxEnv()
+            && AmazonSpApiClient::authMode() !== 'manual'
+            && (string) AmzproShop::get('AMZPRO_REFRESH_TOKEN') !== ''
+            && (string) AmzproShop::get('AMZPRO_RELAY_KEY') === '') {
+            $shopErrors[] = $this->l('This shop was connected to Amazon with an older version of the module. Press Disconnect, then Connect to Amazon again, before 31 January 2027. After that date the connection stops working until you do.');
+        }
+        // A cron line from before 1.7.0 puts the token in the address.
+        if (!AmzproShop::isAllShops() && (int) AmzproShop::get('AMZPRO_CRON_ADDRESS_SEEN') > time() - 7 * 86400) {
+            $shopErrors[] = $this->l('Your cron line still puts the cron token in the address, where server logs record it. Replace it with the line under "My own server cron" on the System > Automation tab. From 1 April 2027 the old line stops working.');
         }
         // A form sent from a page that was opened for another shop is not
         // applied: it would save or run for the shop selected since.

@@ -17,6 +17,12 @@
  * PHP 5.6+ compatible.
  */
 
+
+/** Until when the cron token may still travel in the address (1 April 2027, UTC). */
+if (!defined('IPRESTA_ADDRESS_TOKEN_UNTIL')) {
+    define('IPRESTA_ADDRESS_TOKEN_UNTIL', 1806537600);
+}
+
 class ScheduleStore
 {
     /** @var string */
@@ -217,7 +223,8 @@ class ScheduleStore
     /**
      * Call a shop's cron address. The token travels in a header, where access
      * logs do not record it. Modules before 1.7.0 do not read the header and
-     * answer 403; they are asked again with the token in the address.
+     * answer 403; until 1 April 2027 they are asked again with the token in
+     * the address. After that, such shops have to update the module.
      *
      * @param string $url
      * @param string $token
@@ -234,7 +241,7 @@ class ScheduleStore
         $sep = strpos($url, '?') === false ? '?' : '&';
         $answer = self::send($url . $sep . http_build_query($params), $checked,
             array('X-Amzpro-Token: ' . preg_replace('/[^\x21-\x7e]/', '', $token)), $timeout);
-        if ($answer[1] === 403) {
+        if ($answer[1] === 403 && time() < IPRESTA_ADDRESS_TOKEN_UNTIL) {
             $answer = self::send($url . $sep . http_build_query(array('token' => $token) + $params), $checked, array(), $timeout);
         }
 

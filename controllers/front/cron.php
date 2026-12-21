@@ -50,6 +50,13 @@ class AmazonMarketplaceProCronModuleFrontController extends ModuleFrontControlle
     public $display_column_left = false;
     public $display_column_right = false;
 
+    /**
+     * Until when a token in the address is still accepted (1 April 2027, UTC).
+     * Cron lines from before 1.7.0 put it there, where server access logs
+     * record it. The settings page warns the merchant until then.
+     */
+    const ADDRESS_TOKEN_UNTIL = 1806537600;
+
     public function initContent()
     {
         require_once dirname(__FILE__) . '/../../classes/AmzproShop.php';
@@ -58,6 +65,13 @@ class AmazonMarketplaceProCronModuleFrontController extends ModuleFrontControlle
         // not open this shop's schedule.
         $idShop = AmzproShop::id();
         $token = $this->givenToken();
+        $fromAddress = !isset($_SERVER['HTTP_X_AMZPRO_TOKEN']) && $token !== '';
+        if ($fromAddress && time() >= self::ADDRESS_TOKEN_UNTIL) {
+            $this->logRefused($idShop);
+            $this->jsonResponse(['success' => false, 'error' => 'The cron token in the address is no longer accepted. Copy the new cron line from the module settings: it sends the token in the X-Amzpro-Token header.'], 403);
+
+            return;
+        }
         $expectedToken = AmzproShop::get('AMZPRO_CRON_TOKEN', $idShop);
 
         if (!$expectedToken || !hash_equals((string) $expectedToken, (string) $token)) {
@@ -65,6 +79,10 @@ class AmazonMarketplaceProCronModuleFrontController extends ModuleFrontControlle
             $this->jsonResponse(['success' => false, 'error' => 'Invalid or missing cron token.'], 403);
 
             return;
+        }
+
+        if ($fromAddress) {
+            $this->noteAddressToken($idShop);
         }
 
         $action = (string) Tools::getValue('action');
@@ -113,8 +131,8 @@ class AmazonMarketplaceProCronModuleFrontController extends ModuleFrontControlle
 
     /**
      * The token of the request: from the X-Amzpro-Token header, which stays
-     * out of access logs. The address parameter is still read, because cron
-     * lines set up before 1.7.0 use it.
+     * out of access logs. The address parameter is still read until
+     * ADDRESS_TOKEN_UNTIL, because cron lines set up before 1.7.0 use it.
      */
     private function givenToken()
     {
@@ -124,6 +142,17 @@ class AmazonMarketplaceProCronModuleFrontController extends ModuleFrontControlle
         $token = Tools::getValue('token');
 
         return is_string($token) ? $token : '';
+    }
+
+    /**
+     * Remember that this shop's cron line still sends the token in the
+     * address, so that the settings page can say so. At most once an hour.
+     */
+    private function noteAddressToken($idShop)
+    {
+        if ((int) AmzproShop::get('AMZPRO_CRON_ADDRESS_SEEN', $idShop) < time() - 3600) {
+            AmzproShop::set('AMZPRO_CRON_ADDRESS_SEEN', (string) time(), $idShop);
+        }
     }
 
     /**

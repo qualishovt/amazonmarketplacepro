@@ -68,6 +68,9 @@ if ($why === 'clock') {
     http_response_code(400);
     exit(json_encode(array('error' => 'clock', 'error_description' => 'The clock of this server is wrong.', 'now' => time())));
 }
+if ($why === 'unsigned') {
+    ipresta_token_refuse(401, 'connect_again', 'This shop was connected with an older version of the module. Update the module to 1.7.0 or later, then press Disconnect and Connect to Amazon again in its settings.', $refreshToken);
+}
 if ($why !== null) {
     ipresta_token_refuse(401, 'invalid_signature', 'This shop could not be identified. Connect to Amazon again in the module settings.', $refreshToken);
 }
