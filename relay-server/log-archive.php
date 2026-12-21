@@ -206,6 +206,43 @@ function parseLine($line)
     );
 }
 
+/**
+ * Summarise refused token and scheduler requests since $since, and delete
+ * refusal logs past the retention period.
+ *
+ * @param int $since
+ */
+function reviewRefused($since)
+{
+    // Refused token and scheduler requests, written by guard.php. The
+    // eBay relay's guard keeps its own folder (ebay-failures), so its
+    // rate counters stay apart from Amazon's; both are kept 12 months.
+    $connectDir = getenv('IPRESTA_CONNECT_DIR') ? getenv('IPRESTA_CONNECT_DIR') : getenv('HOME') . '/ipresta-connect';
+    $refused = array();
+    $failureLogs = array_merge(
+        (array) glob($connectDir . '/failures/*.log'),
+        (array) glob($connectDir . '/ebay-failures/*.log')
+    );
+    foreach ($failureLogs as $f) {
+        if (basename($f, '.log') < gmdate('Y-m', strtotime('-' . RETENTION_MONTHS . ' months'))) {
+            unlink($f);
+            continue;
+        }
+        foreach (file($f, FILE_IGNORE_NEW_LINES) as $line) {
+            $c = explode("\t", $line);
+            if (count($c) === 5 && strtotime($c[0] . ' UTC') >= $since) {
+                $k = (basename(dirname($f)) === 'ebay-failures' ? 'ebay    ' : 'amazon  ') . $c[1] . '  ' . $c[2] . '  ' . $c[4];
+                $refused[$k] = isset($refused[$k]) ? $refused[$k] + 1 : 1;
+            }
+        }
+    }
+    echo "\nRefused token and scheduler requests (" . array_sum($refused) . "):\n";
+    arsort($refused);
+    foreach (array_slice($refused, 0, 20, true) as $k => $v) {
+        printf("  %-60s %d\n", $k, $v);
+    }
+}
+
 $command = isset($argv[1]) ? $argv[1] : '';
 
 switch ($command) {
@@ -328,6 +365,7 @@ switch ($command) {
         if (!$rows) {
             echo "No relay requests in the window.\n";
             echo "For a relay with no merchants connected yet, this is expected.\n";
+            reviewRefused($since);
             break;
         }
 
@@ -396,27 +434,7 @@ switch ($command) {
             echo "\nNo requests for protected files.\n";
         }
 
-        // Refused token and scheduler requests, written by guard.php.
-        $connectDir = getenv('IPRESTA_CONNECT_DIR') ? getenv('IPRESTA_CONNECT_DIR') : getenv('HOME') . '/ipresta-connect';
-        $refused = array();
-        foreach ((array) glob($connectDir . '/failures/*.log') as $f) {
-            if (basename($f, '.log') < gmdate('Y-m', strtotime('-' . RETENTION_MONTHS . ' months'))) {
-                unlink($f);
-                continue;
-            }
-            foreach (file($f, FILE_IGNORE_NEW_LINES) as $line) {
-                $c = explode("\t", $line);
-                if (count($c) === 5 && strtotime($c[0] . ' UTC') >= $since) {
-                    $k = $c[1] . '  ' . $c[2] . '  ' . $c[4];
-                    $refused[$k] = isset($refused[$k]) ? $refused[$k] + 1 : 1;
-                }
-            }
-        }
-        echo "\nRefused token and scheduler requests (" . array_sum($refused) . "):\n";
-        arsort($refused);
-        foreach (array_slice($refused, 0, 20, true) as $k => $v) {
-            printf("  %-60s %d\n", $k, $v);
-        }
+        reviewRefused($since);
 
         echo "\nReviewed on " . date('Y-m-d') . ". Record anything acted on in the repository.\n";
 

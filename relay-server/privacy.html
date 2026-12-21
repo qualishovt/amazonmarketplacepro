@@ -10,53 +10,91 @@
     h1 { font-size: 28px; border-bottom: 2px solid #25b2a8; padding-bottom: 10px; }
     h2 { font-size: 20px; margin-top: 32px; color: #1d5c56; }
     .updated { color: #888; font-size: 14px; }
+    table { border-collapse: collapse; width: 100%; font-size: 15px; }
+    th, td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid #e3e3e3; }
     footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid #ddd; font-size: 14px; color: #666; }
 </style>
 </head>
 <body>
 <h1>Privacy Policy — Marketplaces Pro</h1>
-<p class="updated">Last updated: July 2026</p>
+<p class="updated">Last updated: 21 December 2026</p>
 
-<p>Marketplaces Pro is a PrestaShop module developed by IntelliPresta that connects a merchant's
-own PrestaShop store to online marketplaces such as Amazon and eBay. This policy explains what
-data is involved and where it lives.</p>
+<p>IntelliPresta develops PrestaShop modules (Amazon Marketplace Pro, eBay Marketplace Pro) that connect a
+merchant's own PrestaShop store to online marketplaces. This policy explains what data is involved and where
+it lives.</p>
 
 <h2>The short version</h2>
-<p><strong>Your data stays on your own server.</strong> Marketplaces Pro runs inside your PrestaShop
-installation. Marketplace data it processes — orders, buyer details needed for fulfillment, product
-listings, prices, stock levels — is stored in your own shop's database, on infrastructure you control.
-IntelliPresta does not receive, store, or have access to that data.</p>
+<p><strong>Your shop's data stays on your own server.</strong> The modules run inside your PrestaShop
+installation. Marketplace data they process — orders, buyer details needed for fulfilment, product listings,
+prices, stock levels — is stored in your own shop's database, on infrastructure you control. IntelliPresta
+does not receive, store or have access to that data.</p>
 
-<h2>What our servers do handle</h2>
-<p>IntelliPresta operates a small authorization service (on intellipresta.com) whose only job is to
-complete the secure connection between your shop and the marketplace:</p>
+<h2>What our servers do</h2>
+<p>IntelliPresta runs a small authorisation service on intellipresta.com (<code>/spapi/</code> for Amazon,
+<code>/ebay/</code> for eBay). It holds our marketplace application's secret, which must never be in a shop,
+and does two things:</p>
 <ul>
-    <li>During connection, it exchanges the one-time authorization code issued by the marketplace
-        for the access credentials of your shop, and passes them to your shop.</li>
-    <li>During operation, it periodically exchanges your shop's stored credential for short-lived
-        access tokens on request from your shop.</li>
+    <li><strong>Connecting.</strong> When you connect your shop, it exchanges the one-time code the marketplace
+        issues for your shop's long-lived credential and hands that credential to your shop, after you confirm
+        your shop's address.</li>
+    <li><strong>Operating.</strong> Your shop regularly sends that credential to the service and receives a
+        short-lived access token. All marketplace data then goes directly between your shop and the
+        marketplace, never through us.</li>
 </ul>
-<p>This service is <strong>stateless</strong>: it stores no tokens, no personal data, no order or
-product data, and keeps no database. Credentials pass through it over encrypted (TLS) connections
-only for the duration of each request.</p>
+<p>Credentials travel only over encrypted (TLS) connections and only in request bodies, which web server logs
+do not record. The service does not keep your shop's credential.</p>
+
+<h2>What the service keeps, and for how long</h2>
+<table>
+    <tr><th>What</th><th>Why</th><th>How long</th></tr>
+    <tr><td>One cookie, <code>ipresta_connect</code>, set only while you connect a shop</td>
+        <td>Makes sure a connection link is completed in the browser that started it</td>
+        <td>20 minutes</td></tr>
+    <tr><td>A random identifier of each connection link used</td>
+        <td>A link works only once</td>
+        <td>20 minutes</td></tr>
+    <tr><td>Request counters, under one-way hashes of the caller's address and credential</td>
+        <td>Limits on requests, against abuse</td>
+        <td>About 20 minutes</td></tr>
+    <tr><td>A one-way hash of the credential of each shop connected with a current module version</td>
+        <td>The service then accepts that credential only together with your shop's signature, so a credential
+            that leaked on its own is useless</td>
+        <td>As long as the connection exists</td></tr>
+    <tr><td>Refused requests: time, IP address, the first characters of a hash of the credential, the reason</td>
+        <td>Detecting and investigating misuse</td>
+        <td>12 months</td></tr>
+    <tr><td>Web server access lines for the service: time, IP address, path, status code (no query strings)</td>
+        <td>Security audit trail required by the marketplaces</td>
+        <td>12 months</td></tr>
+    <tr><td>A dated note (hash) for each shop still connected with a module older than the current version</td>
+        <td>Knowing which merchants still have to connect again</td>
+        <td>Until 1 February 2027</td></tr>
+    <tr><td><em>Amazon only, if you switch on the IntelliPresta scheduler:</em> your shop's cron address and
+        cron token</td>
+        <td>Running your shop's automation tasks on schedule</td>
+        <td>Until you switch the scheduler off or uninstall the module</td></tr>
+</table>
+<p>All of this is kept outside the web server's public folders, readable only by the service. It holds no
+order, product or buyer data, and it is not used for marketing or analytics.</p>
 
 <h2>Marketplace buyer data</h2>
-<p>Order information (including buyer names and shipping addresses where the marketplace provides
-them) is retrieved by your shop directly from the marketplace's API solely for order fulfillment,
-and is stored only in your shop's own order system. Each merchant is the data controller for their
-own shop's data. Buyer data is never transmitted to IntelliPresta.</p>
+<p>Order information (including buyer names and shipping addresses where the marketplace provides them) is
+retrieved by your shop directly from the marketplace's API, solely for order fulfilment, and is stored only in
+your shop's own order system. Each merchant is the data controller for their own shop's data. Buyer data is
+never transmitted to IntelliPresta.</p>
 
 <h2>Account deletion notifications</h2>
-<p>Where marketplaces (such as eBay) send account-closure notifications, our endpoint acknowledges
-them. As we store no user data centrally, no central deletion is required; merchants are responsible
-for honoring deletion obligations for data held in their own shops, and the module provides tooling
-to assist.</p>
+<p>Where marketplaces (such as eBay) send account-closure notifications, our endpoint acknowledges them and
+keeps nothing from them. As we hold no buyer data centrally, no central deletion is needed; merchants are
+responsible for deletion obligations for data held in their own shops, and the modules provide tools to help.</p>
 
 <h2>Cookies and analytics</h2>
-<p>The authorization service sets no cookies and runs no analytics.</p>
+<p>Apart from the connection cookie described above, the service sets no cookies and runs no analytics.</p>
 
-<h2>Contact</h2>
-<p>Questions about this policy or data handling: <a href="mailto:support@intellipresta.com">support@intellipresta.com</a>.</p>
+<h2>Your rights and contact</h2>
+<p>To ask what the service holds about your shop or your address, or to have it deleted, write to
+<a href="mailto:support@intellipresta.com">support@intellipresta.com</a>. To stop all access at once,
+disconnect the shop in the module, or remove IntelliPresta's app in your marketplace account settings.</p>
 
 <footer>© IntelliPresta — intellipresta.com</footer>
 </body>
