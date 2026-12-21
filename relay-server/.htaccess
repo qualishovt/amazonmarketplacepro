@@ -12,13 +12,15 @@
 #   https://intellipresta.com/spapi/log-archive.php
 #   https://intellipresta.com/spapi/connect-state.php
 #   https://intellipresta.com/spapi/guard.php
+#   https://intellipresta.com/spapi/lwa.php
+#   https://intellipresta.com/spapi/README.md
 
 # No directory listing.
 Options -Indexes
 
 # Configuration, crypto helpers and the CLI tools are never served.
 # Both tools also refuse to run outside CLI, so this is defence in depth.
-<FilesMatch "^(config\.php|config\.sample\.php|secrets\.php|secret-tool\.php|log-archive\.php|connect-state\.php|guard\.php|schedule-run\.php|schedule-store\.php)$">
+<FilesMatch "^(config\.php|config\.sample\.php|secrets\.php|secret-tool\.php|log-archive\.php|connect-state\.php|guard\.php|lwa\.php|schedule-run\.php|schedule-store\.php|README\.md)$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>
