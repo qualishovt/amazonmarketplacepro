@@ -168,7 +168,7 @@ None of them stores Amazon Information. The module itself runs on each merchant'
 ### 30. Identity & Access Management (IAM) Controls (High)
 **Tick:** all seven.
 **Answer:** One person, one named account per system, no shared accounts. Access is reviewed quarterly and removed within 24 hours of a change. Accounts lock after 10 or fewer failed attempts. No Amazon Information is stored on personal devices. Credentials are revoked when no longer needed or on compromise.
-**Evidence:** `information-security-policy.md` (sections 6 and 22, access review of 9 Dec 2026 ⚠ do the review and fill in the row).
+**Evidence:** `information-security-policy.md` (sections 6 and 22, access review of 22 Dec 2026).
 
 ### 31. Incident Response Plan (High)
 **Tick:** all eight.

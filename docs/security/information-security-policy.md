@@ -301,7 +301,8 @@ given to it (rule from 3 December 2026; see `data-handling.md`).
 | Date | Systems reviewed | Users | Changes | Reviewer |
 |---|---|---|---|---|
 | 1 Sep 2026 | Hosting, SSH keys | 1 (founder) | 3 stale SSH keys removed | Tehran Alishov |
-| 9 Dec 2026 | Hosting, SSH keys, GitHub, Amazon portals, password manager, merchant support accounts | 1 (founder) | (fill in after the review) | Tehran Alishov |
+| 9 Dec 2026 | Planned: hosting, SSH keys, GitHub, Amazon portals, password manager, merchant support accounts | 1 (founder) | Not completed that day; done on 22 Dec 2026, next row | Tehran Alishov |
+| 22 Dec 2026 | Hosting account (SSH keys, FTP accounts, mailboxes), GitHub repository, Seller Central and Solution Provider Portal | 1 (founder) | 1 SSH key, 1 FTP account plus cPanel's built-in log account, GitHub: founder only, Amazon portals: founder only. Unused mailbox qurban@intellipresta.com deleted; passwords of admin@, office@, support@ changed (finding 37) | Tehran Alishov |
 
 ### Training
 
