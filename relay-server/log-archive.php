@@ -450,6 +450,9 @@ switch ($command) {
 
         if ($suspicious) {
             echo "\nRequests for protected files (" . count($suspicious) . "):\n";
+            if (count($suspicious) > 30) {
+                echo "  (the first 30 are listed; the verdict below covers all " . count($suspicious) . ")\n";
+            }
             foreach (array_slice($suspicious, 0, 30) as $p) {
                 printf("  %-16s %s %s -> %d%s\n", $p['ip'], $p['method'], $p['path'],
                     $p['status'], ($p['status'] === 403 || $p['status'] === 404) ? '' : '   <<< SERVED');
