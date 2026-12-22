@@ -47,7 +47,8 @@ The answer was made true rather than changed: OWASP ZAP now scans the
 relay and the site on a 30-day cycle with reports committed as evidence, the
 remediation deadlines are set at 7 days critical and 30 days high, and the
 first scan of 1 September 2026 is triaged in `vulnerability-management.md`.
-The annual penetration test is conducted internally and is described that way.
+The annual penetration test was internal until December 2026. Since then it is
+done by an independent tester: see the paragraph after the list below.
 
 The penetration test of 1 September 2026 was completed: a ZAP full active scan
 against a staging replica of the relay (0 fail, 14 warn, 127 pass), plus a
@@ -62,6 +63,11 @@ glossed:
   answers identically across every endpoint; production is covered by the
   manual checklist and the monthly passive scan. Both the refusal and what it
   costs the assessment are recorded in `vulnerability-management.md`.
+
+On 19-21 December 2026 an **independent tester** (Adil Khan, Vulnix, OSCP) ran
+a white-box penetration test of the module and the relay on an isolated copy
+with dummy data, and a retest. 21 findings, none critical; all fixed in 1.7.0
+and 1.7.1 and confirmed by the retest. Details in `vulnerability-management.md`.
 
 A new case must be submitted once the practice is running - Amazon states
 that the declined case must not be reopened.

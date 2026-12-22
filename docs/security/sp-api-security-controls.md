@@ -382,10 +382,12 @@ commit that references the issue — so the fix and its rationale stay
 attached to the finding. Security-relevant changes are described in the
 commit message rather than summarised as "fix".
 
-**Stated plainly:** the annual penetration test is conducted internally,
-using OWASP ZAP's active scan and the manual checklist in
-`vulnerability-management.md`. It is not an independent assessment and is
-not offered as one. The attack surface is a small number of endpoints with no
+**Stated plainly:** the annual penetration test is done by an independent
+tester. The first, on 19-21 December 2026, found 21 issues, none critical; all
+were fixed and confirmed by the tester's retest (`vulnerability-management.md`).
+It ran on an isolated copy with dummy data, because the host does not allow
+active tests of the shared server. Our own ZAP active scan and the manual
+checklist run in between. The attack surface is a small number of endpoints with no
 database, and user input limited to an OAuth code, a refresh token, and a
 scheduler registration. That registration is the one place where input decides
 what the server will connect to, so it is guarded accordingly: HTTPS only,
@@ -437,7 +439,7 @@ is a small enough surface that a fix can be live within the hour.
 | SSH password authentication | Server-wide on this hosting tier; provider confirmed 1 Sep 2026 it cannot be disabled per account. Compensating controls in §2 |
 | Plain FTP | As above — same confirmation, same compensating controls |
 | Additional FTP account | Removed. The cPanel default remains and cannot be deleted |
-| Third-party penetration test | The annual test is conducted internally with OWASP ZAP and a manual checklist; an independent assessment has not been commissioned |
+| Third-party penetration test | Done by an independent tester on 19-21 December 2026, on an isolated copy with dummy data rather than the live server, which the host does not allow |
 | Third-party security assessment | Not commissioned. Amazon's own Data Security Assessment is free and conducted by an Amazon agent; that is the intended route |
 
 Both hosting constraints were raised with the provider rather than assumed, and

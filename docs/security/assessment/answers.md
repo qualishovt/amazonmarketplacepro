@@ -206,8 +206,8 @@ None of them stores Amazon Information. The module itself runs on each merchant'
 
 ### 38. Penetration Testing (High)
 **Tick:** Yes. Scope: network infrastructure (as far as shared hosting allows), application-layer assets. Non-web: not applicable. Method: industry methodology (OWASP), manual and automated, external-facing components.
-**Answer:** The yearly penetration test is done internally: an OWASP ZAP full active scan against a replica of the relay plus a manual checklist against production. The most recent was 1 September 2026, with 0 failures. The hosting provider refused in writing to allow an active scan of production. The test is not independent.
-**Evidence:** `scans/2026-09-01-pentest/`, `vulnerability-management.md`.
+**Answer:** The yearly penetration test is done by an independent tester. The most recent was on 19-20 December 2026 by Adil Khan (Vulnix, OSCP), with a retest on 21 December 2026: a white-box test of the module and the relay, manual and automated (Burp Suite Professional), following the OWASP Web Security Testing Guide, the OWASP Top 10 and the OWASP API Security Top 10. It found 21 issues, none critical (3 high, 12 medium, 4 low, 2 informational). All were fixed within two days and the retest confirmed every fix. The test ran on an isolated copy with dummy data, because our hosting provider refused in writing to allow active tests of the shared server; the live relay got light manual checks. Between tests we run our own OWASP ZAP scans and a manual checklist.
+**Evidence:** the tester's final report (version 2.0, 22 December 2026), `vulnerability-management.md`.
 
 ### 39. Personnel Security: Security Awareness and Training (Medium)
 **Tick:** Yes. Annually. Topics: all five.
