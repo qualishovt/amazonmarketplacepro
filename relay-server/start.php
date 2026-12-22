@@ -20,10 +20,19 @@ header('Cache-Control: no-store');
 header('Pragma: no-cache');
 ipresta_connect_one_host();
 
+// The Seller Central hosts a merchant may be sent to. Checked on the GET and
+// again before the redirect, so the redirect never depends on the signature
+// alone.
+$sellerCentral = '/^sellercentral(-europe|-japan)?\.amazon\.'
+    . '(com|ca|com\.mx|com\.br|co\.uk|de|fr|it|es|nl|pl|se|com\.be|ie|eg|co\.za|com\.tr|in|ae|sa|sg|com\.au|co\.jp)$/D';
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $data = ipresta_connect_verify(isset($_POST['request']) ? $_POST['request'] : '', 'confirm', ipresta_state_key());
     if (!is_array($data)) {
         ipresta_refuse($data);
+    }
+    if (!isset($data['sc']) || !is_string($data['sc']) || !preg_match($sellerCentral, $data['sc'])) {
+        ipresta_refuse('invalid');
     }
 
     $params = array(
@@ -39,6 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($data['beta']) {
         $params['version'] = 'beta';
     }
+    // nosemgrep: php.lang.security.injection.tainted-url-host.tainted-url-host -- host checked against $sellerCentral above
     header('Location: https://' . $data['sc'] . '/apps/authorize/consent?' . http_build_query($params), true, 303);
     exit;
 }
@@ -48,8 +58,6 @@ $get = function ($name) {
 };
 
 $request = ipresta_decode_state($get('state'));
-$sellerCentral = '/^sellercentral(-europe|-japan)?\.amazon\.'
-    . '(com|ca|com\.mx|com\.br|co\.uk|de|fr|it|es|nl|pl|se|com\.be|ie|eg|co\.za|com\.tr|in|ae|sa|sg|com\.au|co\.jp)$/D';
 if ($request === null
     || !preg_match('/^amzn1\.sp\.solution\.[a-z0-9-]{1,100}$/iD', $get('app'))
     || !preg_match($sellerCentral, $get('sc'))) {
