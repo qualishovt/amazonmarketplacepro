@@ -28,6 +28,8 @@ if (PHP_SAPI !== 'cli') {
 }
 
 define('RETENTION_MONTHS', 12);
+// Refused requests from one address in one daily run that raise an alert.
+define('DENIED_ALERT_THRESHOLD', 50);
 
 /**
  * Where our archives live. Outside the web root - and this refuses to run
@@ -273,6 +275,11 @@ switch ($command) {
 
         $added = 0;
         $buckets = array();
+        // Alerts on the lines read in this run. They go to stderr, which cron
+        // mails, so suspicious activity is reported the day it happens rather
+        // than at the next fortnightly review.
+        $alerts = array();
+        $deniedByIp = array();
         foreach ($logs as $log) {
             $size = filesize($log);
             $from = isset($offsets[$log]) ? (int) $offsets[$log] : 0;
@@ -289,6 +296,17 @@ switch ($command) {
                     continue;
                 }
                 $p = parseLine($line);
+                if ($p) {
+                    $path = preg_replace('/\?.*$/', '', $p['path']);
+                    // A file that must never be served was served.
+                    if (isProtectedTarget($path) && $p['status'] >= 200 && $p['status'] < 300) {
+                        $alerts[] = sprintf('protected file served: %s %s %d from %s at %s',
+                            $p['method'], $path, $p['status'], $p['ip'], $p['time']);
+                    }
+                    if (in_array($p['status'], array(401, 403, 429), true)) {
+                        $deniedByIp[$p['ip']] = isset($deniedByIp[$p['ip']]) ? $deniedByIp[$p['ip']] + 1 : 1;
+                    }
+                }
                 $month = $p ? date('Y-m', strtotime($p['time'])) : date('Y-m');
                 if (!isset($buckets[$month])) {
                     $buckets[$month] = '';
@@ -337,8 +355,22 @@ switch ($command) {
             }
         }
 
-        printf("archived %d relay request(s) from %d log file(s); pruned %d month(s) past %d-month retention\n",
-            $added, count($logs), $pruned, RETENTION_MONTHS);
+        // Many refused requests from one address: someone guessing tokens or
+        // walking the protected files.
+        foreach ($deniedByIp as $ip => $n) {
+            if ($n >= DENIED_ALERT_THRESHOLD) {
+                $alerts[] = sprintf('%d refused requests (401/403/429) from %s since the last run', $n, $ip);
+            }
+        }
+        foreach ($alerts as $a) {
+            fwrite(STDERR, 'ALERT: ' . $a . "\n");
+        }
+        if ($alerts) {
+            fwrite(STDERR, "Check the lines in the archive and follow incident-response.md if the cause is not known.\n");
+        }
+
+        printf("archived %d relay request(s) from %d log file(s); pruned %d month(s) past %d-month retention; %d alert(s)\n",
+            $added, count($logs), $pruned, RETENTION_MONTHS, count($alerts));
         break;
 
     case 'review':
