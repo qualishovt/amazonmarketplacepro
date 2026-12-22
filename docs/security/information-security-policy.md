@@ -308,7 +308,7 @@ given to it (rule from 3 December 2026; see `data-handling.md`).
 
 | Date | Training | Completed by |
 |---|---|---|
-| (fill in) | Amazon SP-API Security & Compliance Essentials (YouTube playlist) and Data Security Assessment walk-through | Tehran Alishov |
+| 9 Dec 2026 | Amazon SP-API Security & Compliance Essentials (YouTube playlist) and Data Security Assessment walk-through | Tehran Alishov |
 
 ### Policy reviews
 

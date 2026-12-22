@@ -215,7 +215,7 @@ None of them stores Amazon Information. The module itself runs on each merchant'
 ### 39. Personnel Security: Security Awareness and Training (Medium)
 **Tick:** Yes. Annually. Topics: all five.
 **Answer:** The founder, the only person with access, completes security training once a year, covering Amazon's DPP and AUP, phishing and incident reporting.
-**Evidence:** `information-security-policy.md` (section 19). ⚠ Watch Amazon's SP-API Security & Compliance Essentials playlist and record the date.
+**Evidence:** `information-security-policy.md` (section 19). Training recorded: Amazon's SP-API Security & Compliance Essentials playlist and the assessment walk-through, 9 Dec 2026.
 
 ### 40. Policy Governance Process (Medium)
 **Tick:** all.
