@@ -450,10 +450,12 @@ switch ($command) {
 
         if ($suspicious) {
             echo "\nRequests for protected files (" . count($suspicious) . "):\n";
-            if (count($suspicious) > 30) {
-                echo "  (the first 30 are listed; the verdict below covers all " . count($suspicious) . ")\n";
+            // Every request is listed. The cap only stops a flood of probes
+            // from burying the verdict; it says so when it applies.
+            if (count($suspicious) > 500) {
+                echo "  (the first 500 are listed; the verdict below covers all " . count($suspicious) . ")\n";
             }
-            foreach (array_slice($suspicious, 0, 30) as $p) {
+            foreach (array_slice($suspicious, 0, 500) as $p) {
                 printf("  %-16s %s %s -> %d%s\n", $p['ip'], $p['method'], $p['path'],
                     $p['status'], ($p['status'] === 403 || $p['status'] === 404) ? '' : '   <<< SERVED');
             }
