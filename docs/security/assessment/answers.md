@@ -92,9 +92,9 @@ None of them stores Amazon Information. The module itself runs on each merchant'
 ⚠ Note: the relay is hosted outside your country of registration. If Amazon counts the tokens or the support access as a transfer, answer Yes and describe it. Check where IntelliPresta is registered and where the A2 Hosting server is located.
 
 ### 15. Dark Web Monitoring (Medium)
-**Tick:** No ⚠ (or Yes once set up).
-**Answer:** (if set up) We monitor the intellipresta.com domain and the founder's e-mail addresses with Have I Been Pwned domain monitoring, which alerts on credentials found in breaches.
-⚠ This is free to set up at haveibeenpwned.com (domain search, verified by a DNS record or an e-mail).
+**Tick:** Yes. Monitored: corporate domains and email addresses; credentials (stealer logs). Not monitored: Amazon Information, source code.
+**Answer:** Since 22 December 2026 the intellipresta.com domain is monitored with Have I Been Pwned (domain verified by a DNS record), with e-mail alerts to the founder for new breaches, pastes and stealer-log entries; the founder's own address is monitored the same way. The first search found no address in any breach, but one intellipresta.com address in stealer logs (credentials captured by malware on some device). Response the same day: the unused mailbox was deleted and the passwords of the three remaining mailboxes were changed. Recorded as finding 37 in our vulnerability register. Amazon Information is not held on our systems and the source contains no secrets, so they are not monitored separately.
+**Evidence:** `dark-web-monitoring-hibp-2026-12-22.jpg`; `vulnerability-management.md` (finding 37).
 
 ### 16. Data Access Management - Internal & Third-Party (High)
 **Tick:** "Yes, only internal teams have access".
@@ -203,8 +203,8 @@ None of them stores Amazon Information. The module itself runs on each merchant'
 **Evidence:** Imunify360 screenshot from cPanel ⚠; provider's confirmation ⚠.
 
 ### 37. Organizational Change Notification (Medium)
-**Tick:** Yes. Planned projects: No ⚠.
-**Answer:** Amazon is notified through SP-API Solution Provider Support within 30 days of any change affecting security controls or Amazon Information handling. The founder is responsible.
+**Tick:** Yes. Planned projects: Yes (the Shopify app).
+**Answer:** Amazon is notified through SP-API Solution Provider Support within 30 days of any change affecting security controls or Amazon Information handling. The founder is responsible. Planned: an Amazon integration app for Shopify under the same developer profile, expected by 31 December 2026, on a cloud server managed by IntelliPresta; not covered by this assessment or the December penetration test. Amazon was told in case 23914842611 (19 and 22 December 2026); the restricted roles will not be used for it before Amazon confirms.
 **Evidence:** `information-security-policy.md` (section 20).
 
 ### 38. Penetration Testing (High)
