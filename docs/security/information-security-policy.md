@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 1.0 |
+| Version | 1.1 |
 | Effective | 9 December 2026 |
 | Owner and approver | Tehran Alishov, founder and sole operator |
 | Review | At least every 12 months, after any incident, and after any major change to hosting or tooling |
@@ -140,24 +140,32 @@ updates automatically.
   disabled.
 - **Environments:** development and testing happen on a local PrestaShop install
   with synthetic data. Production data is never copied into it.
-- **Static analysis:** `tools/security-scan.php` runs before every release and
-  blocks it on any error.
-- **Dynamic testing:** OWASP ZAP against the website and relay every 30 days;
-  full active scan and manual checklist annually.
-- **Dependencies:** no third-party code is bundled. There is no Composer or npm
-  dependency tree, so there is nothing for a dependency scan to cover. This is
-  checked at each release.
+- **Static analysis (SAST):** `tools/security-scan.php` runs before every
+  release and blocks it on any error. Semgrep with the OWASP Top 10, PHP and
+  secrets rule sets runs at least every 6 months and after major changes.
+- **Dynamic testing (DAST):** OWASP ZAP against the website and relay every 30
+  days; an independent penetration test every year.
+- **Dependencies (SCA):** no third-party code is bundled. There is no Composer or
+  npm dependency tree. Trivy confirms this at least every 6 months, and any
+  component added later is scanned before release.
 - **Remediation:** critical findings within 7 days, high within 30 days, and
-  always before release.
-- **Secrets:** stored encrypted outside the source tree; never committed.
+  always before release. No release goes out with an open critical or high
+  finding.
+- **Secrets:** never in source code and never committed. On the relay they are
+  encrypted (AES-256-CBC with HMAC-SHA256) with a key kept outside the web root;
+  in the module, the merchant's Amazon tokens are encrypted in the shop
+  database.
 
 ## 11. Logging and monitoring
 
 Covered in `sp-api-security-controls.md` section 5:
 
-- relay logs are archived daily and kept for 12 months;
-- no PII is written to logs;
-- a weekly integrity check alerts by e-mail;
+- relay logs of both relays are collected daily into one archive outside the
+  web root (mode 0600) and kept for 12 months;
+- query strings are removed, so the logs hold no codes, tokens or PII;
+- the daily run e-mails an alert when a protected file is served or one address
+  collects 50 or more refused requests; a weekly integrity check e-mails an
+  alert when a secret is no longer encrypted;
 - logs are reviewed every two weeks, and each review is recorded in `schedule.md`.
 
 ## 12. Anti-malware and endpoint security
@@ -306,3 +314,4 @@ given to it (rule from 3 December 2026; see `data-handling.md`).
 | Date | Version | Change | Approved by |
 |---|---|---|---|
 | 9 Dec 2026 | 1.0 | First consolidated policy | Tehran Alishov |
+| 22 Dec 2026 | 1.1 | SDLC: Semgrep, Trivy, independent penetration test, module tokens encrypted. Logging: daily alerts | Tehran Alishov |

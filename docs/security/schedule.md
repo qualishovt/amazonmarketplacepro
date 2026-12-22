@@ -56,7 +56,8 @@ After installing the archive job, confirm it the next day with
 | Task | Cadence | Command / reference | Last done | Next due |
 |---|---|---|---|---|
 | Review relay access logs | Fortnightly | `php log-archive.php review` | 22 Dec 2026 | 5 Jan 2027 |
-| Static security scan | Before each release | `php tools/security-scan.php` | 3 Dec 2026 | each release |
+| Static security scan | Before each release | `php tools/security-scan.php` | 22 Dec 2026 | each release |
+| Semgrep (SAST) and Trivy (SCA) scan | Every 6 months and after major changes | Docker, see `scans/2026-12-22-sast/` | 22 Dec 2026 | 22 Jun 2027 |
 | Vulnerability scan | Every 30 days | `tools/vuln-scan.sh` | 22 Dec 2026 | 21 Jan 2027 |
 | Penetration test | Annually | Independent tester; plus `tools/vuln-scan.sh --full` + manual checklist | 21 Dec 2026 | Dec 2027 |
 | Review incident response plan | Every 6 months | `incident-response.md` | 1 Sep 2026 | 1 Mar 2027 |

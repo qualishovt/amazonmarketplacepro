@@ -1,3 +1,6 @@
+Semgrep SAST scan - first run, 22 Dec 2026 05:25 UTC, semgrep 1.189.0, rule sets p/php, p/owasp-top-ten, p/secrets
+65 rules on 156 files: 1 finding (finding 36 in vulnerability-management.md, closed the same day)
+
                   
                   
 ┌────────────────┐

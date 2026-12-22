@@ -1,0 +1,38 @@
+Semgrep SAST scan - IntelliPresta Amazon Marketplace Pro 1.7.1 and relay
+Date: 2026-12-22 05:46 UTC   Tool: semgrep 1.189.0
+Rule sets: p/php, p/owasp-top-ten, p/secrets
+Run after finding 36 was fixed (first run the same day: 1 finding, see the second file)
+
+               
+               
+┌─────────────┐
+│ Scan Status │
+└─────────────┘
+  Scanning 156 files tracked by git with 596 Code rules:
+                                                                                                                        
+  Language      Rules   Files          Origin      Rules                                                                
+ ─────────────────────────────        ───────────────────                                                               
+  <multilang>      40     156          Community     596                                                                
+  php              23     145                                                                                           
+  bash              1       1                                                                                           
+  html              1       1                                                                                           
+                                                                                                                        
+                
+                
+┌──────────────┐
+│ Scan Summary │
+└──────────────┘
+✅ Scan completed successfully.
+ • Findings: 0 (0 blocking)
+ • Rules run: 65
+ • Targets scanned: 156
+ • Parsed lines: ~100.0%
+ • Scan skipped: 
+   ◦ Matching --exclude patterns: 342
+ • Scan was limited to files tracked by git
+ • For a detailed list of skipped files and lines, run semgrep with the --verbose flag
+Ran 65 rules on 156 files: 0 findings.
+(need more rules? `semgrep login` for additional free Semgrep Registry rules)
+
+If Semgrep missed a finding, please send us feedback to let us know!
+See https://semgrep.dev/docs/reporting-false-negatives/

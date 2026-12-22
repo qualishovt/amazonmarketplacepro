@@ -268,6 +268,11 @@ and e-mails a failure report otherwise, so any mail it sends needs action.
 Tested on 1 September 2026 by removing the key file and confirming the alert
 fired.
 
+**Alerts on suspicious activity.** Since 22 December 2026 the daily archive run
+also checks the new lines and e-mails an alert when a file that must never be
+served was answered 2xx, or when one address collected 50 or more refused
+requests (401, 403, 429) since the previous run.
+
 **Review.** `log-archive.php review` runs **every two weeks**. It summarises
 the period by endpoint, status and client, which shows:
 

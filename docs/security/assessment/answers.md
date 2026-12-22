@@ -182,9 +182,12 @@ None of them stores Amazon Information. The module itself runs on each merchant'
 **Evidence:** `information-security-policy.md`.
 
 ### 33. Logging and Monitoring (High)
-**Tick:** automated monitoring; alerting on suspicious activity; logs protected from tampering; logs retained ≥ 12 months; no PII in logs; all security events investigated and documented; audit trail maintained; log reviews every 2 weeks. Not ticked: SIEM, daily analysis.
-**Answer:** Relay logs are archived daily into files outside the web root (mode 0600) and kept 12 months. A weekly automated check alerts by e-mail if a secret is no longer protected. A review every two weeks lists every request for protected files, each of which must be refused; any 200 starts the incident plan. Each review is recorded. There is no SIEM.
-**Evidence:** `sp-api-security-controls.md` (section 5); the review log in `schedule.md`.
+**Tick:** Automated or real-time monitoring; Alerting on suspicious activity; Logs protected from tampering; Logs retained ≥ 12 months; Logs do not contain PII; All security events investigated and documented; Audit trail of all monitoring activities maintained; Log reviews at least every 2 weeks. **Not ticked:** Centralized logging (SIEM), Security alerts analyzed daily.
+**Answer:** The only IntelliPresta system that touches Amazon Information in transit is the OAuth relay; it stores none. We have no SIEM, which would be out of proportion for one server and one operator. The equivalent: a scheduled job collects the relay's access log lines every day into one archive outside the web root, readable only by the account owner (mode 0600), and keeps them 12 months (currently August to December 2026, 355,798 requests). Query strings are stripped, so the logs hold no codes, tokens or PII, only the request path, status and client IP. Automated monitoring and alerts by e-mail: the daily job alerts when a file that must never be served is served or when one address collects 50 or more refused requests; a weekly check alerts when a secret is no longer encrypted. Refused token requests are logged separately and kept 12 months. Every two weeks we review the logs with a summary by endpoint, status and client, and every request for a protected file; each review and anything followed up is recorded with its date (latest 22 December 2026: 71,928 requests, 36 probes for protected files, all refused). A served protected file starts the incident response plan. Amazon's own logs keep an independent record of every call made with our credentials.
+**Evidence:** the screenshots below; `sp-api-security-controls.md` (section 5) and `information-security-policy.md` (section 11) as PDF; the review log in `schedule.md` as PDF.
+- Screenshot 1, log collection: the output of `php log-archive.php review --days=19` (22 Dec).
+- Screenshot 2, retention and alert rules: `php log-archive.php status` and the cron lines (daily archive, weekly check, alert address).
+- Screenshot 3, alert test: the alert raised by a test line (see the alert test command).
 
 ### 34. Multi-Factor Authentication & Authentication Protection (High)
 **Tick:** Part A: Yes. Part B: remote access, privileged access, cloud environment (hosting) access, developer/admin login. Part C: rate limiting / lockout.
@@ -205,9 +208,9 @@ None of them stores Amazon Information. The module itself runs on each merchant'
 **Evidence:** `information-security-policy.md` (section 20).
 
 ### 38. Penetration Testing (High)
-**Tick:** Yes. Scope: network infrastructure (as far as shared hosting allows), application-layer assets. Non-web: not applicable. Method: industry methodology (OWASP), manual and automated, external-facing components.
-**Answer:** The yearly penetration test is done by an independent tester. The most recent was on 19-20 December 2026 by Adil Khan (Vulnix, OSCP), with a retest on 21 December 2026: a white-box test of the module and the relay, manual and automated (Burp Suite Professional), following the OWASP Web Security Testing Guide, the OWASP Top 10 and the OWASP API Security Top 10. It found 21 issues, none critical (3 high, 12 medium, 4 low, 2 informational). All were fixed within two days and the retest confirmed every fix. The test ran on an isolated copy with dummy data, because our hosting provider refused in writing to allow active tests of the shared server; the live relay got light manual checks. Between tests we run our own OWASP ZAP scans and a manual checklist.
-**Evidence:** the tester's final report (version 2.0, 22 December 2026), `vulnerability-management.md`.
+**Tick:** Yes. Scope: Application-layer assets; Non-web application testing is not applicable. **Not ticked:** Network infrastructure (the shared hosting platform is the provider's; they forbid tests against it), Cloud environments (none used). Methodology: all three.
+**Answer:** The yearly penetration test is done by an independent tester. The most recent was on 19-20 December 2026 by Adil Khan (Vulnix, OSCP), with a retest on 21 December 2026: a white-box test of the module and the relay, manual and automated (Burp Suite Professional), following the OWASP Web Security Testing Guide, the OWASP Top 10 and the OWASP API Security Top 10. It found 21 issues, none critical (3 high, 12 medium, 4 low, 2 informational). All were fixed within two days and the retest confirmed every fix. The test ran on an isolated copy with dummy data, because our hosting provider refused in writing to allow active tests of the shared server; the live relay got light manual checks. Between tests we run our own OWASP ZAP scans and a manual checklist. The network and server underneath belong to the hosting provider, who forbids tests against the shared server; their controls (firewall, WAF, intrusion detection) are described in our network document.
+**Evidence:** `IntelliPresta-Penetration-Test-Report-Final-VULNIX-v2.pdf` (test date, scope, findings by rating, remediation and retest status); `vulnerability-management.md` as PDF.
 
 ### 39. Personnel Security: Security Awareness and Training (Medium)
 **Tick:** Yes. Annually. Topics: all five.
@@ -230,8 +233,13 @@ None of them stores Amazon Information. The module itself runs on each merchant'
 
 ### 43. Secure Development Lifecycle (SDLC) (High)
 **Tick:** all eight.
-**Answer:** OWASP-based coding rules; separate development install with synthetic data; production data never used in testing; static scan before every release (blocking); ZAP dynamic scan every 30 days; no third-party dependencies (nothing for a dependency scan to cover, checked every release); vulnerabilities fixed before release; secrets encrypted, never in source.
-**Evidence:** `scans/2026-12-09-sast/security-scan.txt` (0 findings); `scans/2026-12-03/summary.md` (ZAP, 0 failures); `information-security-policy.md` (section 10).
+**Answer:** Secure coding follows OWASP guidance (parameterised or escaped SQL, escaped output, no eval or unserialize of external input, TLS verification always on). Development and testing use a separate local install with made-up data; production data is never copied into it. SAST: our release scan blocks any release with an error, and Semgrep with the OWASP Top 10, PHP and secrets rule sets ran on 22 December 2026 on version 1.7.1: one low finding, not exploitable, hardened the same day; the run after the fix reports none. DAST: OWASP ZAP scans the relay and the website every 30 days (22 December 2026: no critical, high or medium findings), and an independent penetration test with Burp Suite ran on 19-21 December 2026. SCA: the module bundles no third-party components; Trivy confirmed on 22 December 2026 that there are no packages and no secrets in the code. No release goes out with an open critical or high finding. Credentials are never in source code: on the relay the Amazon client secrets are encrypted (AES-256-CBC with HMAC-SHA256) with a key kept outside the web root, readable only by the account owner; in the module the merchant's Amazon tokens are encrypted in the shop database.
+**Evidence:**
+- SAST: `sast-semgrep-2026-12-22.pdf` (after the fix: 0 findings), `sast-semgrep-first-run-2026-12-22.pdf` (1 finding, fixed the same day, finding 36) and `sast-release-scan-2026-12-22.pdf`.
+- DAST: the two `dast-zap-2026-12-22-*.pdf` reports and the penetration test report.
+- SCA: `sca-trivy-2026-12-22.pdf`.
+- Policy: `information-security-policy.md` (section 10) as PDF.
+- Secrets: screenshot `config-secrets-encrypted.png` (both secrets encrypted, no plain secret in the configuration, key file outside the web root with owner-only rights).
 
 ### 44. Selling Partners/Vendors Transparency & Communication (High)
 **Tick:** all four. Messaging: Yes. Tick both.
@@ -244,9 +252,9 @@ None of them stores Amazon Information. The module itself runs on each merchant'
 **Evidence:** `information-security-policy.md` (section 18).
 
 ### 46. Vulnerability Management (High)
-**Tick:** Yes. At least monthly. Critical ≤ 7 days, high ≤ 30 days.
-**Answer:** OWASP ZAP scans the website and relay every 30 days. The latest was 3 December 2026: 0 failures, 5 low-risk warnings triaged. The register and the deadlines are in our vulnerability management document.
-**Evidence:** `scans/2026-12-03/`, `vulnerability-management.md`. Note: the scan must be dated within 30 days of submission, so submit before 2 January or scan again.
+**Tick:** Yes. At least monthly; Change-triggered scans. Critical ≤ 7 days; High ≤ 30 days.
+**Answer:** OWASP ZAP scans the relay and the website at least every 30 days, and again after a security fix is deployed to confirm it. Code is scanned before every release. The latest scan was on 22 December 2026, covering the application layer (relay endpoints and website; the network and server belong to the hosting provider): 0 critical, 0 high, 0 medium, 2 low, both already known and accepted with a reason in our register (a header the demo shops in the same folder cannot take, and the host's own directory redirect). Every finding goes into the register with its severity, deadline and status: critical within 7 days, high within 30, medium within 90. All findings of the December penetration test were fixed within two days. No critical or high finding is open.
+**Evidence:** `scans/2026-12-22/` (ZAP reports for the relay and the website); `vulnerability-management.md` as PDF (register with severities, deadlines and status). Note: the scan must be dated within 30 days of submission, so submit before 21 January 2027 or scan again.
 
 
 ---
