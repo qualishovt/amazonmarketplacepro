@@ -78,7 +78,7 @@ None of them stores Amazon Information. The module itself runs on each merchant'
 
 ### 12. Credential Management: Programmatic Credentials (High)
 **Tick:** stored encrypted; accessible only to authorised personnel; rotated at least annually; rotated on compromise; no hard-coded secrets.
-**Answer:** The only programmatic credential is the LWA client secret. It is stored encrypted (AES-256-CBC with HMAC-SHA256) and the key is kept outside the web root at mode 0600. It is rotated every year (last 1 Sep 2026) and at once on suspicion. Only the founder has access. A weekly automated check confirms it is still encrypted. The release scan blocks hard-coded secrets. Merchant refresh tokens stay in each merchant's own shop.
+**Answer:** The only programmatic credential is the LWA client secret. It is stored encrypted (AES-256-CBC with HMAC-SHA256) and the key is kept outside the web root at mode 0600. It is rotated every 180 days, as Amazon requires (last 22 Dec 2026), and at once on suspicion. Only the founder has access. A weekly automated check confirms it is still encrypted. The release scan blocks hard-coded secrets. Merchant refresh tokens stay in each merchant's own shop.
 **Evidence:** `sp-api-security-controls.md` (sections 3 and 7); `scans/2026-12-09-sast/security-scan.txt`.
 
 ### 13. Credential Management: User Authentication (High)

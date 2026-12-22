@@ -48,7 +48,7 @@ under their own control).
 
 | Class | Examples | Where it lives | Handling |
 |---|---|---|---|
-| **Secret** | LWA client secret, master encryption key, account passwords, SSH private key | Relay `config.php` (encrypted), key file outside the web root at 0600, password manager | Never in source, never in documentation, never in logs. Encrypted at rest. Rotated annually and on suspicion |
+| **Secret** | LWA client secret, master encryption key, account passwords, SSH private key | Relay `config.php` (encrypted), key file outside the web root at 0600, password manager | Never in source, never in documentation, never in logs. Encrypted at rest. LWA client secret rotated every 180 days (Amazon's rule), the others annually; all at once on suspicion |
 | **Merchant credential** | Refresh token | The merchant's own PrestaShop configuration, encrypted from version 1.7.0 | Passes through the relay in a POST body; not logged, not stored. The relay keeps a SHA-256 hash of the tokens of shops that sign their requests |
 | **Buyer PII** | Buyer name, buyer e-mail, shipping address | The merchant's PrestaShop database only | Never transmitted to IntelliPresta. See Retention |
 | **Operational** | Relay access log lines: path, status, client address, user agent | Monthly archives outside the web root at 0600 | Retained 12 months, then deleted. Contains no Amazon Information |

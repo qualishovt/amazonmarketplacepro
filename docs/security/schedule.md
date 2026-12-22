@@ -61,7 +61,7 @@ After installing the archive job, confirm it the next day with
 | Penetration test | Annually | Independent tester; plus `tools/vuln-scan.sh --full` + manual checklist | 21 Dec 2026 | Dec 2027 |
 | Review incident response plan | Every 6 months | `incident-response.md` | 1 Sep 2026 | 1 Mar 2027 |
 | Rotate passwords on in-scope accounts | Annually | Password manager | 1 Sep 2026 | 1 Sep 2027 |
-| Rotate LWA client secret | Annually | `secret-tool.php encrypt` | 1 Sep 2026 | 1 Sep 2027 |
+| Rotate LWA client secrets (production and sandbox app) | Every 180 days, Amazon's rule; Amazon blocks SP-API calls after the deadline | Developer Console, then encrypt in `config.php` and `secret-tool.php check` | 22 Dec 2026 | before 20 Jun 2027 |
 | Review SSH authorised keys | Annually and on any hosting change | `~/.ssh/authorized_keys` | 1 Sep 2026 | 1 Sep 2027 |
 
 The log review was deferred until the first merchant connected, because the

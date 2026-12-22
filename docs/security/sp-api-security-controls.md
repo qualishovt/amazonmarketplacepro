@@ -351,8 +351,9 @@ keys of unknown origin were found and removed on the same date. The private key
 generated server-side by the control panel was deleted after transfer, so no
 private key remains on the server it unlocks.
 
-**The LWA client secret** is encrypted at rest and rotated on the same yearly
-schedule, and on suspicion of compromise. Rotation takes minutes:
+**The LWA client secret** is encrypted at rest and rotated every 180 days, as
+Amazon requires (last on 22 December 2026, next before 20 June 2027), and on
+suspicion of compromise. Rotation takes minutes:
 `secret-tool.php encrypt`, update `config.php`, then `secret-tool.php check`.
 
 **Access review.** The stale-key removal above was the first review. A review
