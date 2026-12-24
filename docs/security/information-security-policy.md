@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Version | 1.1 |
-| Effective | 9 December 2026 |
+| Version | 1.2 |
+| Effective | 24 December 2026 (first version: 9 December 2026) |
 | Owner and approver | Tehran Alishov, founder and sole operator |
 | Review | At least every 12 months, after any incident, and after any major change to hosting or tooling |
 | Next review due | 9 December 2027 |
@@ -133,6 +133,47 @@ Changes follow `change-management.md`. Platform patching on the shared host is
 done by the hosting provider. The workstation installs Windows and application
 updates automatically.
 
+### Unauthorised software
+
+Installing or running unauthorised software on an in-scope system is
+prohibited. Software is authorised only when all of these are true:
+
+- it is needed for IntelliPresta's work or for running the device;
+- it comes from the publisher's own site, the Microsoft Store or an official
+  package source;
+- its publisher still supports it with security updates;
+- it is properly licensed;
+- the founder has approved it.
+
+Never allowed: pirated or cracked software and key generators; software past
+its end of support; remote-control tools that let another person connect
+unattended; browser extensions that read page content without a business need;
+any tool that would copy Amazon Information to a third party.
+
+**On the workstation:**
+
+- only the founder's account is an administrator. Every other account is a
+  standard user: an installation for the whole computer started there stops until
+  the administrator password is entered, and only the founder has it;
+- User Account Control asks before an installation, and Microsoft Defender scans
+  in real time and blocks potentially unwanted applications;
+- a remote-control tool may be used only in a session the founder starts and
+  watches, and is closed afterwards.
+
+**On the hosting account:**
+
+- only sites and applications the founder has approved may run there; one-click
+  application installers are not used without that approval;
+- applications no longer needed are removed;
+- a file in the relay directory that is not in the repository is treated as a
+  possible incident;
+- system packages belong to the hosting provider; the account cannot install any.
+
+**Review:** the installed software is compared with these rules every three
+months, with the asset review. Unauthorised software is removed at once,
+software past its end of support within 7 days. The result is recorded in
+section 22.
+
 ## 10. Secure development (SDLC)
 
 - **Secure coding:** OWASP guidance; parameterised or escaped SQL; escaped
@@ -212,19 +253,41 @@ the founder's home office and is locked when unattended.
 
 ## 16. Asset inventory
 
-Reviewed: 9 December 2026. Next review: 9 March 2027.
+Reviewed: 24 December 2026. Next review: 24 March 2027. Previous review: 9 December
+2026.
 
-| Asset | Type | Purpose | Access to Amazon Information | Status |
-|---|---|---|---|---|
-| Developer workstation (Windows 11 Home) | Hardware | Development, administration | None stored. Support sessions in merchants' back offices are viewed in the browser | Supported, updated automatically |
-| Shared hosting account (A2 Hosting, CloudLinux, cPanel) | Hosting | Website and OAuth relay | None stored | Supported, patched by the provider |
-| OAuth relay (`intellipresta.com/spapi/`) | Application (PHP) | Amazon authorisation and token exchange | Tokens pass through in memory; nothing stored | Current |
-| Website (`intellipresta.com`) | Application (static) | Information, privacy policy | None | Current |
-| Source repository (GitHub) | SaaS | Source code, documentation | None | Supported |
-| Password manager | SaaS | Credentials | None | Supported |
-| Amazon Solution Provider Portal and Seller Central accounts | SaaS | Application registration | Own account only | Supported |
-| Google account (e-mail) | SaaS | Communication with Amazon and merchants | Merchant messages; buyer details are not requested | Supported |
-| Amazon Marketplace Pro module | Software product | Runs in merchants' shops | Processes the merchant's own data on the merchant's server | Current release |
+| Asset | Type | Purpose | Access to Amazon Information |
+|---|---|---|---|
+| Developer workstation (Windows 11 Home) | Hardware | Development, administration | None stored. Support sessions in merchants' back offices are viewed in the browser |
+| Founder's phone | Hardware | E-mail | Merchant messages can be read there (section 13) |
+| Shared hosting account (A2 Hosting, CloudLinux, cPanel) | Hosting | Website, relay, demo shops | None stored |
+| OAuth relay (`intellipresta.com/spapi/`) | Application (PHP) | Amazon authorisation and token exchange | Tokens pass through in memory; nothing stored |
+| Website (`intellipresta.com`) | Application (static) | Information, privacy policy | None |
+| Demo shops on the hosting account | Application (PrestaShop) | Product demonstration | None; made-up data |
+| eBay relay, sign-in service and scheduler for other IntelliPresta modules | Application (PHP) | Services for modules that do not use Amazon | None |
+| Older sites on the hosting account (`oldshop`, `demo`, `pentoza.com` and small test pages) | Application | Older sites and demo shops, kept in use by the founder | None |
+| Source repository (GitHub) | SaaS | Source code, documentation | None |
+| Password manager | SaaS | Credentials | None |
+| Amazon Solution Provider Portal and Seller Central accounts | SaaS | Application registration | Own account only |
+| Google account (e-mail) | SaaS | Communication with Amazon and merchants | Merchant messages; buyer details are not requested |
+| Amazon Marketplace Pro module 1.7.1 | Software product | Runs in merchants' shops | Processes the merchant's own data on the merchant's server |
+
+### Status against the baseline
+
+Each asset is checked against its baseline every three months, with the
+inventory review. "Deviation" means the asset does not fully meet the baseline;
+the deviation and its deadline are written in the table.
+
+| Asset | Baseline | Status | Last check |
+|---|---|---|---|
+| Developer workstation | Supported Windows with automatic updates; device encryption; Defender real-time and tamper protection; firewall on; screen lock after 10 minutes; one administrator; only authorised, supported software (section 9) | Windows 11 Home 26H2, last security update 11 Dec 2026: meets. Encryption, Defender (signatures of 24 Dec 2026), firewall, screen lock and administrators: meet. Software: unsupported programs removed or updated the same day (section 22). AnyDesk unattended access was found on and was turned off the same day. No open deviation | 24 Dec 2026 |
+| OAuth relay | Protected files and the directory index answer 403; `token.php` answers 405 to GET, `callback.php` 400, `login.php` 200; HTTPS redirect; HSTS, CSP, X-Frame-Options, nosniff and cross-origin headers present | Meets. Program files compared with the repository by checksum: all match | 24 Dec 2026 |
+| OAuth relay secrets | Both LWA secrets encrypted; key outside the web root, mode 0600; rotated within 180 days | Meets; rotated 22 Dec 2026 | 22 Dec 2026 |
+| Shared hosting account | One SSH key; no extra FTP accounts; only mailboxes in use; two-factor authentication; ModSecurity on for every domain; Imunify360 Proactive Defense on | Meets. Accounts and access checked 22 Dec 2026. On 24 Dec 2026 Proactive Defense was found disabled and was switched to Kill Mode the same day | 24 Dec 2026 |
+| Website | HTTPS redirect; security headers; monthly OWASP ZAP scan with no open critical, high or medium finding | Meets | 22 Dec 2026 |
+| Source repository | Founder is the only collaborator; no secrets in the code | Meets | 24 Dec 2026 |
+| Amazon portals | Founder is the only user; two-step verification | Meets | 22 Dec 2026 |
+| Amazon Marketplace Pro module | Release scan, Semgrep and Trivy without open findings | Meets (version 1.7.1) | 22 Dec 2026 |
 
 ## 17. Business continuity, backup and disaster recovery
 
@@ -262,7 +325,8 @@ year:
 - phishing and social engineering;
 - incident identification and reporting.
 
-Each completion is recorded in section 22.
+Each completion is recorded in section 22. The topics of each training are listed
+in `training-outline.md`.
 
 ## 20. Organisational change notification
 
@@ -276,6 +340,24 @@ affects security controls or Amazon Information handling, for example:
 - a major infrastructure change.
 
 The founder is responsible for sending the notification.
+
+### Planned projects, next 12 months
+
+Significant IT and information security projects planned for the next 12 months
+are listed here. The list is reviewed every six months and whenever a project is
+added.
+
+Last reviewed: 24 December 2026.
+
+| Project | Planned for | Effect on the control environment and Amazon Information |
+|---|---|---|
+| Amazon integration app for Shopify, under the same developer profile | Expected ready by 31 December 2026; not used with restricted roles before Amazon confirms how it is assessed | New infrastructure: a cloud server managed by IntelliPresta. Unlike the PrestaShop module, which runs on the merchant's own server, this app would process Amazon Information on a system IntelliPresta operates. That brings requirements that do not apply today: encryption of Amazon Information at rest, database access control, network segmentation, backups, 30-day deletion of buyer data, and logging and monitoring of that server. It needs its own risk assessment and penetration test |
+
+The Shopify app does not change the PrestaShop module, the OAuth relay or their
+controls. No other significant IT or security project is planned. Before the app
+handles Amazon Information, this policy, the asset inventory, the network diagram
+and the processing record are updated and Amazon is notified. Amazon was first
+told of the project in case 23914842611 on 19 December 2026.
 
 ## 21. AI use
 
@@ -304,6 +386,12 @@ given to it (rule from 3 December 2026; see `data-handling.md`).
 | 9 Dec 2026 | Planned: hosting, SSH keys, GitHub, Amazon portals, password manager, merchant support accounts | 1 (founder) | Not completed that day; done on 22 Dec 2026, next row | Tehran Alishov |
 | 22 Dec 2026 | Hosting account (SSH keys, FTP accounts, mailboxes), GitHub repository, Seller Central and Solution Provider Portal | 1 (founder) | 1 SSH key, 1 FTP account plus cPanel's built-in log account, GitHub: founder only, Amazon portals: founder only. Unused mailbox qurban@intellipresta.com deleted; passwords of admin@, office@, support@ changed (finding 37) | Tehran Alishov |
 
+### Software review
+
+| Date | System | Result | Reviewer |
+|---|---|---|---|
+| 24 Dec 2026 | Developer workstation | Installed programs compared with the rules; licences not checked. Past end of support: Microsoft Silverlight, .NET runtime 6.0.13, Google Backup and Sync, LibreOffice 7.3. Outdated: 7-Zip 19.00. .NET runtime 8.0.23 also past end of support. Remote-control tools with a background service: AnyDesk, UltraViewer. Done the same day: Silverlight, both .NET runtimes, Backup and Sync and UltraViewer uninstalled; LibreOffice updated to 26.8.4 and 7-Zip to 26.06; AnyDesk kept, its unattended access turned off and the password removed. One unused standard user account removed | Tehran Alishov |
+
 ### Training
 
 | Date | Training | Completed by |
@@ -315,4 +403,5 @@ given to it (rule from 3 December 2026; see `data-handling.md`).
 | Date | Version | Change | Approved by |
 |---|---|---|---|
 | 9 Dec 2026 | 1.0 | First consolidated policy | Tehran Alishov |
+| 24 Dec 2026 | 1.2 | Unauthorised software (section 9), asset status against baseline (16), planned projects (20) | Tehran Alishov |
 | 22 Dec 2026 | 1.1 | SDLC: Semgrep, Trivy, independent penetration test, module tokens encrypted. Logging: daily alerts | Tehran Alishov |
