@@ -265,7 +265,7 @@ Reviewed: 24 December 2026. Next review: 24 March 2027. Previous review: 9 Decem
 | Website (`intellipresta.com`) | Application (static) | Information, privacy policy | None |
 | Demo shops on the hosting account | Application (PrestaShop) | Product demonstration | None; made-up data |
 | eBay relay, sign-in service and scheduler for other IntelliPresta modules | Application (PHP) | Services for modules that do not use Amazon | None |
-| Older sites on the hosting account (`oldshop`, `demo`, `pentoza.com` and small test pages) | Application | Older sites and demo shops, kept in use by the founder | None |
+| Other sites on the hosting account (`pentoza.com` and small test pages) | Application | Other sites of the founder, not part of the Amazon service | None |
 | Source repository (GitHub) | SaaS | Source code, documentation | None |
 | Password manager | SaaS | Credentials | None |
 | Amazon Solution Provider Portal and Seller Central accounts | SaaS | Application registration | Own account only |
@@ -274,18 +274,22 @@ Reviewed: 24 December 2026. Next review: 24 March 2027. Previous review: 9 Decem
 
 ### Status against the baseline
 
-Each asset is checked against its baseline every three months, with the
-inventory review. "Deviation" means the asset does not fully meet the baseline;
+Each asset that can access Amazon Information, or that protects or delivers the
+service, is checked against its baseline every three months, with the inventory
+review. Demo shops and other sites have no access to Amazon Information and are
+listed in the inventory only. "Deviation" means the asset does not fully meet the baseline;
 the deviation and its deadline are written in the table.
 
 | Asset | Baseline | Status | Last check |
 |---|---|---|---|
-| Developer workstation | Supported Windows with automatic updates; device encryption; Defender real-time and tamper protection; firewall on; screen lock after 10 minutes; one administrator; only authorised, supported software (section 9) | Windows 11 Home 26H2, last security update 11 Dec 2026: meets. Encryption, Defender (signatures of 24 Dec 2026), firewall, screen lock and administrators: meet. Software: unsupported programs removed or updated the same day (section 22). AnyDesk unattended access was found on and was turned off the same day. No open deviation | 24 Dec 2026 |
+| Developer workstation | Supported Windows with automatic updates; device encryption; Defender real-time and tamper protection; firewall on; screen lock after 10 minutes; password rules (12 characters, complexity, 1 to 365 days, last 10 remembered) and lockout after 10 failed attempts; one administrator; only authorised, supported software (section 9) | Windows 11 Home 26H2, last security update 11 Dec 2026: meets. Encryption, Defender (signatures of 24 Dec 2026), firewall, screen lock and administrators: meet. Software: unsupported programs removed or updated the same day (section 22). AnyDesk unattended access was found on and was turned off the same day. Windows password rules and lockout were not set and were turned on the same day. No open deviation | 24 Dec 2026 |
 | OAuth relay | Protected files and the directory index answer 403; `token.php` answers 405 to GET, `callback.php` 400, `login.php` 200; HTTPS redirect; HSTS, CSP, X-Frame-Options, nosniff and cross-origin headers present | Meets. Program files compared with the repository by checksum: all match | 24 Dec 2026 |
 | OAuth relay secrets | Both LWA secrets encrypted; key outside the web root, mode 0600; rotated within 180 days | Meets; rotated 22 Dec 2026 | 22 Dec 2026 |
 | Shared hosting account | One SSH key; no extra FTP accounts; only mailboxes in use; two-factor authentication; ModSecurity on for every domain; Imunify360 Proactive Defense on | Meets. Accounts and access checked 22 Dec 2026. On 24 Dec 2026 Proactive Defense was found disabled and was switched to Kill Mode the same day | 24 Dec 2026 |
 | Website | HTTPS redirect; security headers; monthly OWASP ZAP scan with no open critical, high or medium finding | Meets | 22 Dec 2026 |
 | Source repository | Founder is the only collaborator; no secrets in the code | Meets | 24 Dec 2026 |
+| Founder's phone | Device encryption; passcode and screen lock; no Seller Central or merchant back office opened on it | Meets, confirmed by the founder | 24 Dec 2026 |
+| Google account (e-mail) | 2-Step Verification on | Meets | 9 Dec 2026 |
 | Amazon portals | Founder is the only user; two-step verification | Meets | 22 Dec 2026 |
 | Amazon Marketplace Pro module | Release scan, Semgrep and Trivy without open findings | Meets (version 1.7.1) | 22 Dec 2026 |
 
