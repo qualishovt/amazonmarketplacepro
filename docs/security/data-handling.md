@@ -4,7 +4,8 @@ Companion to `sp-api-security-controls.md`. That document answers Amazon's
 questions; this one is the underlying policy, and states which data exists,
 where it lives, who controls it, and how long it stays.
 
-Last reviewed: 3 December 2026 (support access added). Reviewed every six months with the incident
+Last reviewed: 3 December 2026 (support access added); processing record rewritten
+24 December 2026. Reviewed every six months with the incident
 response plan — see `schedule.md`.
 
 ---
@@ -50,7 +51,7 @@ under their own control).
 |---|---|---|---|
 | **Secret** | LWA client secret, master encryption key, account passwords, SSH private key | Relay `config.php` (encrypted), key file outside the web root at 0600, password manager | Never in source, never in documentation, never in logs. Encrypted at rest. LWA client secret rotated every 180 days (Amazon's rule), the others annually; all at once on suspicion |
 | **Merchant credential** | Refresh token | The merchant's own PrestaShop configuration, encrypted from version 1.7.0 | Passes through the relay in a POST body; not logged, not stored. The relay keeps a SHA-256 hash of the tokens of shops that sign their requests |
-| **Buyer PII** | Buyer name, buyer e-mail, shipping address | The merchant's PrestaShop database only | Never transmitted to IntelliPresta. See Retention |
+| **Buyer PII** | Buyer and recipient name, buyer e-mail, delivery and invoice address, phone numbers, buyer messages | The merchant's PrestaShop database only | Never transmitted to IntelliPresta. See Retention |
 | **Operational** | Relay access log lines: path, status, client address, user agent | Monthly archives outside the web root at 0600 | Retained 12 months, then deleted. Contains no Amazon Information |
 | **Public** | Module source, documentation, website | Repository, website | — |
 
@@ -59,14 +60,43 @@ class stays free of the credential class rather than merely being assumed to.
 
 ## Processing record
 
-What the software does with Amazon Information, in the merchant's install:
+Record of processing activities (ROPA). Last updated: 24 December 2026.
 
-| Purpose | Data | Source | Destination | Basis |
-|---|---|---|---|---|
-| Import Amazon orders into PrestaShop | Order, item, buyer name and e-mail, shipping address | SP-API Orders, via Restricted Data Token | Merchant's PrestaShop database | Necessary to fulfil the buyer's order |
-| Create shipping labels | Shipping address | SP-API Merchant Fulfilment | Amazon | Necessary to ship the order |
-| Generate tax invoices | Order and address data | Merchant's PrestaShop | Amazon (VCS invoice upload) | Legal obligation of the merchant |
-| Buyer messaging | Amazon-anonymised address | SP-API Messaging | Amazon | Necessary to service the order |
+| | |
+|---|---|
+| Controller | The merchant who installs the module, for the buyer data in their shop |
+| Software provider | IntelliPresta (Tehran Alishov, founder), support@intellipresta.com |
+| People concerned | Buyers and recipients of the merchant's Amazon orders |
+| Where it is stored | The merchant's own server, in the country the merchant chose |
+| Recipients | Amazon; the merchant's staff; the carrier and other parties the merchant engages |
+| Protection | TLS in transit; access through PrestaShop's employee permissions; Amazon tokens and report files encrypted (1.7.0 and later) |
+
+### Every buyer data field
+
+| Field | Where it comes from | Used for | Kept in |
+|---|---|---|---|
+| Buyer name | Orders API; order report | Customer record, invoice | Module order table; PrestaShop customer and address |
+| Buyer e-mail (Amazon's anonymised relay address) | Orders API | Customer record, order messages | Module order table; PrestaShop customer |
+| Recipient name | Order report | Delivery address, shipping label made by the merchant | Module order table; PrestaShop address |
+| Delivery address: lines 1 to 3, city, state or region, postcode, country | Orders API with a Restricted Data Token; order report | Delivery | Module order table; PrestaShop address |
+| Buyer phone number | Order report, used only when the report has no recipient phone | Delivery, contact by the carrier | Module order table; PrestaShop address |
+| Recipient phone number | Orders API; order report | Delivery, contact by the carrier | Module order table; PrestaShop address |
+| Billing name and address | Not received separately from Amazon. PrestaShop needs an invoice address, so the module uses the recipient's name and the delivery address for it | Invoice | PrestaShop address; the invoice made by PrestaShop |
+| VAT invoice (contains the invoice name and address) | Made by the merchant's PrestaShop | Sent to Amazon, if the merchant switches invoice upload on | PrestaShop; Amazon |
+| Messages from buyers (free text, may contain personal data) | The merchant's own mailbox, if the merchant connects it | Answering the buyer | PrestaShop customer service |
+| Raw order record as Amazon sent it (contains the fields above when Amazon returns them) | Orders API | Refunds and support | Module order table |
+| Order report file (contains every column Amazon puts in it) | Reports API, or uploaded by the merchant | Filling in the fields above | Encrypted file on the merchant's server |
+
+Amazon order number, items, amounts, taxes and dates are also processed. They do
+not identify a buyer on their own.
+
+### Purposes
+
+| Purpose | Data | Source | Destination | Basis | Kept for |
+|---|---|---|---|---|---|
+| Import Amazon orders into PrestaShop | Order, items, buyer name and e-mail, recipient name, delivery address, phone | Amazon | Merchant's PrestaShop database | Necessary to fulfil the buyer's order | Module copy: 30 days by default (see Retention) |
+| Invoicing | Name and address used for the invoice, amounts, tax | Merchant's PrestaShop | Invoice in the shop; Amazon, if upload is on | Legal obligation of the merchant | As the merchant's tax law requires |
+| Buyer messaging | Relay e-mail address, message text | Merchant's mailbox; merchant | PrestaShop customer service; Amazon | Necessary to service the order | Set by the merchant |
 
 **No processing occurs on IntelliPresta systems.** The relay's only processing
 is a token exchange, which involves no Amazon Information.
@@ -156,6 +186,22 @@ was opened in that assistant. The working copy was deleted on 3 December; the
 conversation it was part of is still held in the operator's account. It is
 recorded here because the statement below was not accurate while that was
 going on.
+
+## Requests from buyers and other people
+
+The rights to access, correct, delete, and restrict or stop processing are in the
+published privacy policy, section 9. How each one is carried out:
+
+| Request | Data in a merchant's shop (merchant decides) | Data IntelliPresta holds (support messages, scheduler registration) |
+|---|---|---|
+| Access | PrestaShop's GDPR module exports the customer's data | We send a copy |
+| Correction | The merchant edits the customer or address | We correct it |
+| Deletion | The merchant erases the customer with PrestaShop's GDPR tools; the module's own copy is cleared by the automatic clean-up | We delete it |
+| Restrict or stop processing | The merchant stops using the record: the customer account is disabled and the order is taken out of further handling, except what the law requires | We stop using it, and keep it only if the person asks or the law requires |
+
+Requests to IntelliPresta go to support@intellipresta.com and are answered within
+30 days. A request about an order in a merchant's shop is passed on: the person is
+told which shop to contact.
 
 ## Sharing
 

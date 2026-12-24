@@ -107,6 +107,69 @@ merchant's tokens could have been used, and whether any Amazon Information was
 reachable at any point. If the answer to the last is yes, the scope statement
 in `sp-api-security-controls.md` is wrong and must be corrected.
 
+### Evidence handling and chain of custody
+
+This applies from the first sign of an incident until it is closed. Containment
+comes first, but evidence that a containment step would destroy is collected
+before that step whenever the delay is a matter of minutes.
+
+**Custodian.** The founder is the incident manager and the only evidence
+custodian. Evidence is given to someone else (Amazon, the hosting provider,
+an authority) only as a copy, and each hand-over is recorded.
+
+**What is collected**
+
+| Evidence | Source |
+|---|---|
+| Relay access logs | The monthly archive and the host's live log |
+| Relay files and configuration | Copy of the relay directory as found, before restoring |
+| Hosting account state | Cron list, SSH keys, FTP accounts, mailboxes, cPanel login history |
+| Source repository | Commit history and access log |
+| Screenshots | Amazon portals, cPanel, provider messages; whole window, with the date visible |
+| Messages | E-mails and tickets from Amazon, merchants and the provider, saved with full headers |
+
+Buyer details are not collected. If one appears in a screenshot, it is blacked
+out in the working copy, and the original is deleted after Amazon has confirmed
+it is not needed.
+
+**Collection procedure**
+
+1. Give the incident an identifier: `INC-YYYY-MM-DD-n`. Open its evidence log.
+2. Copy the item; never move or edit the original. Files are copied with their
+   timestamps (`cp -p`, or `tar` for a directory).
+3. Calculate the SHA-256 checksum at once (`sha256sum`) and write it in the
+   evidence log with the date and time in UTC.
+4. Make the stored copy read-only (mode 0400) in a folder for the incident:
+   `~/evidence/<incident>/` on the hosting account, outside the web root, folder
+   mode 0700. If the hosting account itself may be compromised, the folder is on
+   the encrypted workstation instead.
+5. Make a second copy on the other of these two systems and compare its checksum.
+6. Analyse only a working copy, never the stored one.
+
+**Evidence log.** One line is added for every event; lines are never changed or
+removed, and a correction is a new line. The log is kept with the evidence.
+
+| Field | Meaning |
+|---|---|
+| Item | Number within the incident, for example E-01 |
+| Description and source | What it is, and the system and path it came from |
+| Date and time (UTC) | When the event happened |
+| Event | Collected, copied, checked, analysed, handed over, returned, deleted |
+| Person | Who did it |
+| Location | Where the item is after the event |
+| SHA-256 | Checksum at that moment |
+| Reason or recipient | Why it was done; for a hand-over, who received it and how |
+
+**Checking.** The checksum is recalculated before each analysis, before each
+hand-over and at closure. A difference is recorded, the item is marked as
+altered, and the second copy is used.
+
+**Closure and retention.** An incident is closed only when every item is accounted
+for: each has a matching checksum, or a line that explains why not. The closing
+line gives the date. Evidence is kept for 12 months after closure, or longer if
+Amazon or the law requires it, and is then deleted; the deletion is the last
+line of the log. The evidence log itself is kept.
+
 ### 3. Notify
 
 - **Amazon, within 24 hours of detection**, by email to security@amazon.com,
@@ -133,7 +196,8 @@ a late one.
 
 ### 5. Record
 
-In the repository, as an issue or a commit message:
+In the repository, as an issue or a commit message, without evidence files,
+secrets or personal data (the repository is not a place for evidence):
 
 - What happened and how it was detected
 - What was contained, when, and what was ruled out
@@ -166,4 +230,5 @@ requires this plan to be rewritten rather than amended.
 | Reviewed | By | Outcome |
 |---|---|---|
 | 1 September 2026 | Operator | Plan established; notification deadline and review cadence set |
+| 24 December 2026 | Operator | Evidence handling and chain of custody added after Amazon's assessment. Approved by Tehran Alishov, 24 December 2026 |
 | 3 December 2026 | Operator | Scope only, not a full review: support access to merchants' shops added. Full review still due 1 March 2027 |
