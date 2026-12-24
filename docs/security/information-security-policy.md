@@ -397,6 +397,7 @@ given to it (rule from 3 December 2026; see `data-handling.md`).
 | Date | Training | Completed by |
 |---|---|---|
 | 9 Dec 2026 | Amazon SP-API Security & Compliance Essentials (YouTube playlist) and Data Security Assessment walk-through | Tehran Alishov |
+| 24 Dec 2026 | Amazon Cybersecurity Awareness Training (phishing, social engineering, protecting information, reporting security events); certificate kept | Tehran Alishov |
 
 ### Policy reviews
 

@@ -4,6 +4,22 @@ Topics covered by IntelliPresta's yearly security and data protection training.
 Taken by the founder, the only person with access to in-scope systems.
 Completion is recorded in `information-security-policy.md`, section 22.
 
+## Completed on 24 December 2026: Amazon Cybersecurity Awareness Training
+
+Online course by Amazon with lessons and questions (about 9 minutes). The
+certificate of completion is kept with the training records.
+
+| Topic | What it covers |
+|---|---|
+| Phishing | Recognising a phishing e-mail (sender address, spelling, formatting); suspicious links in e-mails and text messages |
+| Social engineering | Suspicious calls; requests for confidential information from strangers or the press |
+| Protecting information | Not sending business documents to personal e-mail or discussing work in third-party chat apps; printing and shredding; locking the computer; privacy on public mailing lists |
+| Software | Asking the security team before installing software that is not approved |
+| Physical security | Not sharing access badges; keeping a laptop out of sight |
+| Security events | Identifying security events and reporting them |
+
+Source: https://learnsecurity.amazon.com
+
 ## Completed on 9 December 2026: Amazon SP-API Developer University
 
 | Video | Length | Topics covered |
