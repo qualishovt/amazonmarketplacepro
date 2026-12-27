@@ -148,8 +148,10 @@ function ipresta_decode_state($state)
  *
  * HTTPS only, because a refresh token is sent there; plain HTTP is accepted
  * for a shop on the merchant's own computer. The path must be the module's
- * "oauth" page, in either form PrestaShop builds it, so that a redirect script
- * on a well-known site cannot be used to pass the token on.
+ * own page, in either form PrestaShop builds it, so that a redirect script on
+ * a well-known site cannot be used to pass the token on. That page is "oauth"
+ * in Amazon Marketplace Pro and "amazonoauth" in Marketplaces Pro, the suite;
+ * only these two pairs are accepted.
  *
  * This says the address has the right form, not that the shop is genuine. The
  * merchant confirms that on the pages start.php and callback.php show.
@@ -179,8 +181,14 @@ function ipresta_is_shop_return_url($url)
         return false;
     }
 
+    $pages = array(
+        'amazonmarketplacepro' => 'oauth',
+        'marketplacespro' => 'amazonoauth',
+    );
+
     $path = isset($parts['path']) ? $parts['path'] : '/';
-    if (preg_match('#/module/amazonmarketplacepro/oauth/?$#', $path)) {
+    if (preg_match('#/module/([a-z]+)/([a-z]+)/?$#D', $path, $m)
+        && isset($pages[$m[1]]) && $pages[$m[1]] === $m[2]) {
         return true;
     }
 
@@ -190,8 +198,9 @@ function ipresta_is_shop_return_url($url)
     return preg_match('#/(?:index\.php)?$#', $path)
         && isset($query['fc'], $query['module'], $query['controller'])
         && $query['fc'] === 'module'
-        && $query['module'] === 'amazonmarketplacepro'
-        && $query['controller'] === 'oauth';
+        && is_string($query['module'])
+        && isset($pages[$query['module']])
+        && $query['controller'] === $pages[$query['module']];
 }
 
 /**
