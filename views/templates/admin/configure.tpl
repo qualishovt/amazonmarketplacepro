@@ -964,8 +964,9 @@
         <div class="panel-heading"><i class="icon-truck"></i> {l s='Carrier Mapping (shipment confirmations)' mod='amazonmarketplacepro'}</div>
         <p>{l s='Which Amazon carrier code to report when confirming shipments for orders shipped with each PrestaShop carrier. Unmapped carriers fall back to name-based detection.' mod='amazonmarketplacepro'}</p>
         <p>{l s='When an Amazon order reaches the Shipped status and has a tracking number (or gets one later), Amazon receives the carrier, the shipping method and the tracking number. The shipping method is optional, e.g. DHL Paket; the carrier name is sent for carriers set to Other.' mod='amazonmarketplacepro'}</p>
+        <p>{l s='Tick "No tracking number" for carriers that never give one, such as letters. Their orders are then reported to Amazon as soon as they reach the Shipped status.' mod='amazonmarketplacepro'}</p>
         <table class="table" style="max-width:820px;">
-            <thead><tr><th>{l s='PrestaShop carrier' mod='amazonmarketplacepro'}</th><th>{l s='Amazon carrier code' mod='amazonmarketplacepro'}</th><th>{l s='Shipping method' mod='amazonmarketplacepro'}</th></tr></thead>
+            <thead><tr><th>{l s='PrestaShop carrier' mod='amazonmarketplacepro'}</th><th>{l s='Amazon carrier code' mod='amazonmarketplacepro'}</th><th>{l s='Shipping method' mod='amazonmarketplacepro'}</th><th class="text-center">{l s='No tracking number' mod='amazonmarketplacepro'}</th></tr></thead>
             <tbody>
                 {foreach from=$carriers item=carrier}
                 <tr>
@@ -979,6 +980,7 @@
                         </select>
                     </td>
                     <td><input type="text" maxlength="64" name="mkpro_carrier_method[{$carrier.id_carrier|intval}]" value="{if isset($mkpro_carrier_method[$carrier.id_carrier])}{$mkpro_carrier_method[$carrier.id_carrier]|escape:'htmlall':'UTF-8'}{/if}" class="form-control" /></td>
+                    <td class="text-center"><input type="checkbox" name="mkpro_carrier_untracked[{$carrier.id_carrier|intval}]" value="1"{if !empty($mkpro_carrier_untracked[$carrier.id_carrier])} checked="checked"{/if} /></td>
                 </tr>
                 {/foreach}
             </tbody>

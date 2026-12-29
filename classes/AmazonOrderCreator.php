@@ -238,6 +238,35 @@ class AmazonOrderCreator
         // back office buttons can all arrive here together.
         $idStaged = (int) $stagedOrder['id_amazonmarketplacepro_order'];
 
+        try {
+            return $this->createLocked($stagedOrder, $force, $idShop, $idStaged);
+        } catch (Exception $e) {
+            return $this->creationBroke($idStaged, $e->getMessage());
+        } catch (Throwable $e) {
+            return $this->creationBroke($idStaged, $e->getMessage());
+        }
+    }
+
+    /**
+     * PrestaShop or another module threw while the order was being created.
+     * It must not stop the orders after this one.
+     *
+     * @return bool always false
+     */
+    private function creationBroke($idStaged, $message)
+    {
+        $idOrder = (int) Db::getInstance()->getValue('SELECT `id_order`
+            FROM `' . _DB_PREFIX_ . 'amazonmarketplacepro_order`
+            WHERE `id_amazonmarketplacepro_order` = ' . (int) $idStaged, false);
+        $this->lastError = $idOrder > 0
+            ? sprintf(AmazonI18n::get()->l('PrestaShop order #%1$d was created but is incomplete: %2$s', 'amazonordercreator'), $idOrder, $message)
+            : $message;
+
+        return false;
+    }
+
+    private function createLocked($stagedOrder, $force, $idShop, $idStaged)
+    {
         return AmzproLock::run('order:' . $idStaged, function () use ($stagedOrder, $force, $idShop, $idStaged) {
             // The row was read before the lock; another request may have
             // created the order since.
@@ -444,6 +473,27 @@ class AmazonOrderCreator
             return false;
         }
 
+        // Checked before anything is saved: a line PrestaShop refuses would
+        // otherwise leave an order without products behind.
+        foreach ($items as $it) {
+            // A deleted product: Cart::updateQty() would end the request.
+            if (!Validate::isLoadedObject(new Product((int) $it['id_product']))) {
+                $this->lastError = sprintf(
+                    AmazonI18n::get()->l('%s: the product no longer exists in PrestaShop', 'amazonordercreator'),
+                    $it['seller_sku']
+                );
+
+                return false;
+            }
+            $detail = $this->buildOrderDetail(1, $it, $idLang, $idShop);
+            $valid = $detail->validateFields(false, true);
+            if ($valid !== true) {
+                $this->lastError = $it['seller_sku'] . ': ' . strip_tags((string) $valid);
+
+                return false;
+            }
+        }
+
         // Out-of-stock gate: orders whose products lack stock (and cannot be
         // ordered out of stock) are parked in Pending Orders instead of
         // being created. FBA orders ship from Amazon stock — never parked.
@@ -581,8 +631,13 @@ class AmazonOrderCreator
             $orderTotal = $totalProductsTaxIncl + $shippingTotalTaxIncl - $totalDiscount;
         }
 
-        $totalPaidTaxExcl = $totalProducts + $shippingTotal - $totalDiscount;
-        $totalPaidTaxIncl = $orderTotal;
+        // PrestaShop refuses a price with more than nine decimals.
+        $totalProducts = Tools::ps_round($totalProducts, 6);
+        $totalProductsTaxIncl = Tools::ps_round($totalProductsTaxIncl, 6);
+        $totalDiscount = Tools::ps_round($totalDiscount, 6);
+        $shippingTotalTaxIncl = Tools::ps_round($shippingTotalTaxIncl, 6);
+        $totalPaidTaxExcl = Tools::ps_round($totalProducts + $shippingTotal - $totalDiscount, 6);
+        $totalPaidTaxIncl = Tools::ps_round($orderTotal, 6);
 
         // Order state: an advanced rule matching this order's flags wins;
         // otherwise the FBA / already-shipped states, else the default.
@@ -1064,11 +1119,21 @@ class AmazonOrderCreator
         return $items;
     }
 
-    /**
-     * Create an OrderDetail record for one order item.
-     * Now includes tax data from Amazon.
-     */
+    /** Save the order line for one Amazon item, with its taxes. */
     private function createOrderDetail($order, $item, $idLang, $idShop)
+    {
+        $detail = $this->buildOrderDetail((int) $order->id, $item, $idLang, $idShop);
+        if ($detail->add()) {
+            self::writeDetailTaxes($detail, new Address((int) $order->id_address_delivery));
+        }
+    }
+
+    /**
+     * The order line for one Amazon item, not saved yet.
+     *
+     * @return OrderDetail
+     */
+    private function buildOrderDetail($idOrder, $item, $idLang, $idShop)
     {
         $idLang = (int) $idLang;
         $idShop = (int) $idShop;
@@ -1078,8 +1143,11 @@ class AmazonOrderCreator
 
         $itemPrice = (float) $item['item_price'];
         $itemTax = (float) $item['item_tax'];
-        $unitPriceTaxExcl = $itemPrice / $qty;
-        $unitPriceTaxIncl = ($itemPrice + $itemTax) / $qty;
+        $lineTaxIncl = Tools::ps_round($itemPrice + $itemTax, 6);
+        // Six decimals, as the columns hold: a third of 37.69 has endless
+        // ones, and PrestaShop refuses a price with more than nine.
+        $unitPriceTaxExcl = Tools::ps_round($itemPrice / $qty, 6);
+        $unitPriceTaxIncl = Tools::ps_round($lineTaxIncl / $qty, 6);
 
         // Compute effective tax rate
         $taxRate = ($itemPrice > 0) ? ($itemTax / $itemPrice * 100) : 0;
@@ -1129,7 +1197,7 @@ class AmazonOrderCreator
         }
 
         $detail = new OrderDetail();
-        $detail->id_order = (int) $order->id;
+        $detail->id_order = (int) $idOrder;
         $detail->product_id = $idProduct;
         $detail->product_attribute_id = $idPa;
         $detail->product_name = $productName;
@@ -1138,7 +1206,7 @@ class AmazonOrderCreator
         $detail->product_price = $unitPriceTaxExcl;
         $detail->unit_price_tax_incl = $unitPriceTaxIncl;
         $detail->unit_price_tax_excl = $unitPriceTaxExcl;
-        $detail->total_price_tax_incl = $itemPrice + $itemTax;
+        $detail->total_price_tax_incl = $lineTaxIncl;
         $detail->total_price_tax_excl = $itemPrice;
         $detail->product_reference = $reference;
         $detail->product_ean13 = $ean13;
@@ -1151,9 +1219,7 @@ class AmazonOrderCreator
         $detail->id_shop = $idShop;
         $detail->id_warehouse = 0;
 
-        if ($detail->add()) {
-            self::writeDetailTaxes($detail, new Address((int) $order->id_address_delivery));
-        }
+        return $detail;
     }
 
     /**

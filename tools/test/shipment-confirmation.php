@@ -6,7 +6,8 @@
  * code and tracking number were sent, so Amazon refused every confirmation.
  * The carrier's shipping method (e.g. DHL Paket) and, for "Other", the
  * carrier's own name go with it. An order shipped without a tracking number
- * is confirmed when it gets one.
+ * is confirmed when it gets one, or at once (1.7.2) when its carrier is
+ * ticked "No tracking number", through a feed that needs none.
  *
  *     php tools/test/shipment-confirmation.php <shop root>
  */
@@ -30,7 +31,7 @@ echo 'order #' . $order->id . ', carrier ' . $row['name'] . "\n";
 
 // The configuration rows as they are, so the test leaves no shop-level
 // value behind that would shadow the shared one.
-$keepConfig = $db->executeS('SELECT * FROM `' . $p . 'configuration` WHERE `name` IN (\'AMZPRO_CARRIER_MAP\', \'AMZPRO_CARRIER_METHOD\')');
+$keepConfig = $db->executeS('SELECT * FROM `' . $p . 'configuration` WHERE `name` IN (\'AMZPRO_CARRIER_MAP\', \'AMZPRO_CARRIER_METHOD\', \'AMZPRO_CARRIER_UNTRACKED\')');
 $amazonId = 'ZZT-302-0000001-0000001';
 
 try {
@@ -47,6 +48,27 @@ try {
     $db->execute('UPDATE `' . $p . 'order_carrier` SET `tracking_number` = \'\' WHERE `id_order_carrier` = ' . (int) $row['id_order_carrier']);
     $built = $module->shipmentConfirmation($order);
     check('without a tracking number nothing is sent yet', isset($built['skip']) && $built['skip'] !== '', true);
+
+    // 1b. a letter: the merchant ticked "No tracking number" for the carrier
+    AmzproShop::set('AMZPRO_CARRIER_UNTRACKED', json_encode([$idCarrier => 1]));
+    AmzproShop::set('AMZPRO_CARRIER_MAP', json_encode([$idCarrier => 'Deutsche Post']));
+    $built = $module->shipmentConfirmation($order);
+    check('ticked carrier: sent without a tracking number', isset($built['body']) ? $built['body']['packageDetail']['trackingNumber'] : null, '');
+    $xml = simplexml_load_string(AmazonFeedManager::shipmentXml('SELLER', $built['amazon_order_id'], $built['body']['packageDetail'] + ['shippingMethod' => 'Brief & Co']));
+    $of = $xml->Message->OrderFulfillment;
+    check('letter feed: order, carrier, method', [(string) $of->AmazonOrderID, (string) $of->FulfillmentData->CarrierCode, (string) $of->FulfillmentData->ShippingMethod], [$amazonId, 'Deutsche Post', 'Brief & Co']);
+    check('letter feed: no tracking number element', isset($of->FulfillmentData->ShipperTrackingNumber), false);
+    check('letter feed: every item', [count($of->Item), (string) $of->Item[0]->AmazonOrderItemCode, (int) $of->Item[0]->Quantity], [2, '11111', 2]);
+    // Amazon refuses the feed: the order counts as not confirmed again.
+    $db->execute('UPDATE `' . $p . 'amazonmarketplacepro_order` SET `shipment_confirmed` = 1 WHERE `id_amazonmarketplacepro_order` = ' . $idStaged);
+    $refused = new ReflectionMethod('AmazonFeedManager', 'shipmentRefused');
+    $refused->setAccessible(true);
+    $refused->invoke(new AmazonFeedManager(testClient(), 'A1PA6795UKMFR9', 'SELLER'), ['feed_type' => 'POST_ORDER_FULFILLMENT_DATA',
+        'id_shop' => $idShop, 'feed_content' => $xml->asXML()], 'zz-refused');
+    check('refused feed: not confirmed, and logged', [
+        (int) $db->getValue('SELECT `shipment_confirmed` FROM `' . $p . 'amazonmarketplacepro_order` WHERE `id_amazonmarketplacepro_order` = ' . $idStaged, false),
+        (int) $db->getValue('SELECT COUNT(*) FROM `' . $p . 'amazonmarketplacepro_log` WHERE `message` LIKE \'%zz-refused\''),
+    ], [0, 1]);
 
     // 2. everything Amazon requires
     $db->execute('UPDATE `' . $p . 'order_carrier` SET `tracking_number` = \'00340434161234567890\' WHERE `id_order_carrier` = ' . (int) $row['id_order_carrier']);
@@ -75,10 +97,11 @@ try {
     check('upgrade registers the tracking number hook', (bool) upgrade_module_1_6_20($module), true);
     check('hooked', (bool) $module->isRegisteredInHook('actionAdminOrdersTrackingNumberUpdate'), true);
 } finally {
+    $db->execute('DELETE FROM `' . $p . 'amazonmarketplacepro_log` WHERE `message` LIKE \'%zz-refused\'');
     $db->execute('UPDATE `' . $p . 'order_carrier` SET `tracking_number` = \'' . pSQL($row['tracking_number']) . '\' WHERE `id_order_carrier` = ' . (int) $row['id_order_carrier']);
     $db->execute('DELETE FROM `' . $p . 'amazonmarketplacepro_order_item` WHERE `amazon_order_id` = \'' . $amazonId . '\'');
     $db->execute('DELETE FROM `' . $p . 'amazonmarketplacepro_order` WHERE `amazon_order_id` = \'' . $amazonId . '\'');
-    $db->execute('DELETE FROM `' . $p . 'configuration` WHERE `name` IN (\'AMZPRO_CARRIER_MAP\', \'AMZPRO_CARRIER_METHOD\')');
+    $db->execute('DELETE FROM `' . $p . 'configuration` WHERE `name` IN (\'AMZPRO_CARRIER_MAP\', \'AMZPRO_CARRIER_METHOD\', \'AMZPRO_CARRIER_UNTRACKED\')');
     foreach ($keepConfig as $r) {
         $db->insert('configuration', array_map(function ($v) {
             return $v === null ? null : pSQL($v, true);

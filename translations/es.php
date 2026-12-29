@@ -262,9 +262,11 @@ $_MODULE['<{amazonmarketplacepro}prestashop>configure_ffd2e3df3eb2592fb1ed881aa2
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_290c6c6438af2c879de09af163b9ffbd'] = 'Correspondencia de transportistas (confirmaciones de envío)';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_5ff55765e2788d2f3bc484106db52337'] = 'Qué código de transportista de Amazon se comunica al confirmar los envíos de cada transportista de PrestaShop. Los transportistas sin correspondencia se detectan por su nombre.';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_f1cbc156da0c225c5432e0ae95e4e75e'] = 'Cuando un pedido de Amazon pasa al estado Enviado y tiene número de seguimiento (o lo recibe más tarde), Amazon recibe el transportista, el método de envío y el número de seguimiento. El método de envío es opcional, p. ej. Correos Paq Premium; el nombre del transportista se envía para los configurados como Other.';
+$_MODULE['<{amazonmarketplacepro}prestashop>configure_a97ec8357ac6b48255b9a0af7c885a76'] = 'Marca «Sin número de seguimiento» en los transportistas que nunca lo dan, por ejemplo las cartas. Sus pedidos se comunican entonces a Amazon en cuanto pasan al estado Enviado.';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_2c9525eb0868ea1ac1876153a1589d76'] = 'Transportista de PrestaShop';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_12f93e10ecbbedf2eaaeab2bcc736a0d'] = 'Código de transportista de Amazon';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_83d893ae1e34a74ab9a068e1d190c764'] = 'Método de envío';
+$_MODULE['<{amazonmarketplacepro}prestashop>configure_d97c2a1407d924db17ac274c11aac31f'] = 'Sin número de seguimiento';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_95d33bc08c375488d6785215fb6cd4a6'] = '-- Automático (por el nombre) --';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_526470985a9e399cd83dbf853708ab2c'] = 'Ajustes de importación de pedidos';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_2251ea376c330191edd5eb4694fe7159'] = 'Impuestos en los pedidos importados';
@@ -1253,7 +1255,9 @@ $_MODULE['<{amazonmarketplacepro}prestashop>amazonmultimarketplace_6be944b747959
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonordercreator_de85a01da476a9c12357dc927c42f0a2'] = '%s: omitido (sin productos emparejados)';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonordercreator_0cf756a0faa8363b4746bddd2cf163aa'] = '%1$s: pasó a Pedidos pendientes (%2$s)';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonordercreator_65ebab53e335ce3c13f02e9747a26b51'] = 'El pedido %1$s pertenece a la tienda «%2$s». Selecciona esa tienda en la parte superior de la página y créalo allí.';
+$_MODULE['<{amazonmarketplacepro}prestashop>amazonordercreator_f67c44239e844f4dd7dad101faa72f46'] = 'El pedido de PrestaShop n.º %1$d se ha creado, pero está incompleto: %2$s';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonordercreator_35ec8b74dd0d34953897d7e0b0ae069f'] = 'No hay artículos emparejados para el pedido %s';
+$_MODULE['<{amazonmarketplacepro}prestashop>amazonordercreator_da1a9f9bb425a14564b8b0d7390202c2'] = '%s: el producto ya no existe en PrestaShop';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonordercreator_d68119b3b96f0a80af57ea2d54a1c33c'] = 'existencias insuficientes: %s';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonordercreator_8ac00751d53c82ad61825e0c28b48e1f'] = 'No se ha podido crear el cliente para %s';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonordercreator_d8bcfe2c439d549f3ca8c7fb28bd9731'] = 'No se ha podido crear la dirección para %s';

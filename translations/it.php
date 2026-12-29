@@ -262,9 +262,11 @@ $_MODULE['<{amazonmarketplacepro}prestashop>configure_ffd2e3df3eb2592fb1ed881aa2
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_290c6c6438af2c879de09af163b9ffbd'] = 'Corrispondenza dei corrieri (conferme di spedizione)';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_5ff55765e2788d2f3bc484106db52337'] = 'Quale codice corriere Amazon comunicare quando si confermano le spedizioni per ciascun corriere PrestaShop. I corrieri senza corrispondenza vengono riconosciuti dal nome.';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_f1cbc156da0c225c5432e0ae95e4e75e'] = 'Quando un ordine Amazon passa allo stato Spedito e ha un numero di tracciamento (o lo riceve più tardi), Amazon riceve il corriere, il metodo di spedizione e il numero di tracciamento. Il metodo di spedizione è facoltativo, ad es. BRT Express; per i corrieri impostati su Other viene inviato il loro nome.';
+$_MODULE['<{amazonmarketplacepro}prestashop>configure_a97ec8357ac6b48255b9a0af7c885a76'] = 'Spunta \"Senza numero di tracking\" per i corrieri che non lo forniscono mai, ad esempio le lettere. I loro ordini vengono allora comunicati ad Amazon non appena passano allo stato Spedito.';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_2c9525eb0868ea1ac1876153a1589d76'] = 'Corriere PrestaShop';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_12f93e10ecbbedf2eaaeab2bcc736a0d'] = 'Codice corriere Amazon';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_83d893ae1e34a74ab9a068e1d190c764'] = 'Metodo di spedizione';
+$_MODULE['<{amazonmarketplacepro}prestashop>configure_d97c2a1407d924db17ac274c11aac31f'] = 'Senza numero di tracking';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_95d33bc08c375488d6785215fb6cd4a6'] = '-- Auto (dal nome) --';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_526470985a9e399cd83dbf853708ab2c'] = 'Impostazioni di importazione degli ordini';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_2251ea376c330191edd5eb4694fe7159'] = 'Imposte sugli ordini importati';
@@ -1253,7 +1255,9 @@ $_MODULE['<{amazonmarketplacepro}prestashop>amazonmultimarketplace_6be944b747959
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonordercreator_de85a01da476a9c12357dc927c42f0a2'] = '%s: saltato (nessun prodotto abbinato)';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonordercreator_0cf756a0faa8363b4746bddd2cf163aa'] = '%1$s: spostato in Ordini in sospeso (%2$s)';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonordercreator_65ebab53e335ce3c13f02e9747a26b51'] = 'L\'ordine %1$s appartiene al negozio «%2$s». Seleziona quel negozio in alto nella pagina, poi crealo lì.';
+$_MODULE['<{amazonmarketplacepro}prestashop>amazonordercreator_f67c44239e844f4dd7dad101faa72f46'] = 'L\'ordine PrestaShop #%1$d è stato creato ma è incompleto: %2$s';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonordercreator_35ec8b74dd0d34953897d7e0b0ae069f'] = 'Nessun articolo abbinato per l\'ordine %s';
+$_MODULE['<{amazonmarketplacepro}prestashop>amazonordercreator_da1a9f9bb425a14564b8b0d7390202c2'] = '%s: il prodotto non esiste più in PrestaShop';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonordercreator_d68119b3b96f0a80af57ea2d54a1c33c'] = 'giacenza insufficiente: %s';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonordercreator_8ac00751d53c82ad61825e0c28b48e1f'] = 'Non è stato possibile creare il cliente per %s';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonordercreator_d8bcfe2c439d549f3ca8c7fb28bd9731'] = 'Non è stato possibile creare l\'indirizzo per %s';

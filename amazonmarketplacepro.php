@@ -117,7 +117,7 @@ class AmazonMarketplacePro extends Module
     {
         $this->name = 'amazonmarketplacepro';
         $this->tab = 'market_place';
-        $this->version = '1.7.1';
+        $this->version = '1.7.2';
         $this->author = 'IntelliPresta';
         $this->need_instance = 1;
         $this->module_key = '90cd26f4540f01bccf36d740e046dea1';
@@ -377,7 +377,7 @@ class AmazonMarketplacePro extends Module
             'AMZPRO_OAUTH_BETA', 'AMZPRO_OAUTH_NONCE', 'AMZPRO_OAUTH_RETURN_URL',
             'AMZPRO_SELLING_PARTNER_ID', 'AMZPRO_AUTO_REVIEW_REQUEST',
             'AMZPRO_STOCK_BUFFER', 'AMZPRO_DELETE_WHEN_OOS', 'AMZPRO_CONDITION_TYPE',
-            'AMZPRO_TAX_MODE', 'AMZPRO_LISTING_LANG', 'AMZPRO_EXPORT_CATEGORIES', 'AMZPRO_CARRIER_METHOD',
+            'AMZPRO_TAX_MODE', 'AMZPRO_LISTING_LANG', 'AMZPRO_EXPORT_CATEGORIES', 'AMZPRO_CARRIER_METHOD', 'AMZPRO_CARRIER_UNTRACKED',
             'AMZPRO_CARRIER_MAP', 'AMZPRO_SHIPPING_TEMPLATE', 'AMZPRO_B2B_DISCOUNT',
             'AMZPRO_VCS_ENABLED', 'AMZPRO_DEV_MODE',
             'AMZPRO_SKU_PREFIX', 'AMZPRO_SKU_SOURCE', 'AMZPRO_PRICE_MIN', 'AMZPRO_PRICE_MAX',
@@ -877,6 +877,7 @@ class AmazonMarketplacePro extends Module
             'mkpro_ps17' => version_compare(_PS_VERSION_, '1.7', '>='),
 
             'mkpro_carrier_map' => self::currentCarrierKeys((array) json_decode((string) AmzproShop::get('AMZPRO_CARRIER_MAP'), true)),
+            'mkpro_carrier_untracked' => self::currentCarrierKeys((array) json_decode((string) AmzproShop::get('AMZPRO_CARRIER_UNTRACKED'), true)),
             'mkpro_carrier_method' => self::currentCarrierKeys((array) json_decode((string) AmzproShop::get('AMZPRO_CARRIER_METHOD'), true)),
             'amazon_carrier_codes' => self::$amazonCarrierCodes,
 
@@ -1355,6 +1356,16 @@ class AmazonMarketplacePro extends Module
                 }
             }
             AmzproShop::set('AMZPRO_CARRIER_METHOD', json_encode($clean));
+
+            // Carriers that give no tracking number (letters). Unticked boxes
+            // are not posted, so this is read with the row's text field.
+            $clean = [];
+            foreach ((array) Tools::getValue('mkpro_carrier_untracked', []) as $idCarrier => $on) {
+                if ($on && (int) $idCarrier > 0) {
+                    $clean[(int) $idCarrier] = 1;
+                }
+            }
+            AmzproShop::set('AMZPRO_CARRIER_UNTRACKED', json_encode($clean));
         }
 
         // Incoming carrier map: Amazon shipping speed -> PrestaShop carrier.
@@ -4839,18 +4850,30 @@ class AmazonMarketplacePro extends Module
         require_once dirname(__FILE__) . '/classes/AmazonMultiMarketplace.php';
         $multi = new AmazonMultiMarketplace();
         $client = $multi->buildClientForMarketplace($built['marketplace_id'], (int) $order->id_shop);
-        $resp = $client->request(
-            'POST',
-            '/orders/v0/orders/' . rawurlencode($built['amazon_order_id']) . '/shipmentConfirmation',
-            [],
-            $built['body']
-        );
-
-        $ok = ($resp !== false && $resp['status'] < 400);
+        $package = $built['body']['packageDetail'];
         $why = '';
-        if (!$ok && $resp !== false) {
-            $data = is_array($resp['body']) ? $resp['body'] : json_decode((string) $resp['body'], true);
-            $why = isset($data['errors'][0]['message']) ? ' - ' . $data['errors'][0]['message'] : ' - HTTP ' . (int) $resp['status'];
+        if ($package['trackingNumber'] === '') {
+            // Amazon answers a feed later; the order import reads the answer.
+            require_once dirname(__FILE__) . '/classes/AmazonFeedManager.php';
+            $sellerId = (string) AmzproShop::get('AMZPRO_SELLER_ID', (int) $order->id_shop);
+            $feeds = new AmazonFeedManager($client, $built['marketplace_id'], $sellerId);
+            $ok = $feeds->submitFeed('POST_ORDER_FULFILLMENT_DATA', 'text/xml; charset=UTF-8',
+                AmazonFeedManager::shipmentXml($sellerId, $built['amazon_order_id'], $package), 1) !== false;
+            if (!$ok) {
+                $why = ' - ' . $feeds->getLastError();
+            }
+        } else {
+            $resp = $client->request(
+                'POST',
+                '/orders/v0/orders/' . rawurlencode($built['amazon_order_id']) . '/shipmentConfirmation',
+                [],
+                $built['body']
+            );
+            $ok = ($resp !== false && $resp['status'] < 400);
+            if (!$ok && $resp !== false) {
+                $data = is_array($resp['body']) ? $resp['body'] : json_decode((string) $resp['body'], true);
+                $why = isset($data['errors'][0]['message']) ? ' - ' . $data['errors'][0]['message'] : ' - HTTP ' . (int) $resp['status'];
+            }
         }
         Db::getInstance()->execute(
             'UPDATE `' . _DB_PREFIX_ . 'amazonmarketplacepro_order`
@@ -4859,8 +4882,8 @@ class AmazonMarketplacePro extends Module
         );
         $this->logActivity($ok ? 'info' : 'warning', 'hook_shipment',
             'Order #' . (int) $order->id . ' (Amazon: ' . $built['amazon_order_id'] . '): '
-            . ($ok ? 'shipment confirmed' : 'shipment confirmation failed' . $why)
-            . ' (' . $built['body']['packageDetail']['carrierCode'] . ', ' . $built['body']['packageDetail']['trackingNumber'] . ')'
+            . ($ok ? ($package['trackingNumber'] === '' ? 'shipment sent to Amazon' : 'shipment confirmed') : 'shipment confirmation failed' . $why)
+            . ' (' . $package['carrierCode'] . ', ' . ($package['trackingNumber'] === '' ? 'no tracking number' : $package['trackingNumber']) . ')'
         );
     }
 
@@ -4892,10 +4915,15 @@ class AmazonMarketplacePro extends Module
              ORDER BY oc.`id_order_carrier` DESC'
         );
         $tracking = $carrier ? trim((string) $carrier['tracking_number']) : '';
+        $idCarrier = $carrier ? (int) $carrier['id_carrier'] : 0;
+        $current = AmazonOrderCreator::currentCarrier($idCarrier);
         if ($tracking === '') {
-            return ['skip' => 'shipped without a tracking number; Amazon is told as soon as one is entered on the order.'];
+            // Letters have none: the merchant says so per carrier.
+            $untracked = self::currentCarrierKeys((array) json_decode((string) AmzproShop::get('AMZPRO_CARRIER_UNTRACKED', (int) $order->id_shop), true));
+            if (!$idCarrier || (empty($untracked[$idCarrier]) && empty($untracked[$current]))) {
+                return ['skip' => 'shipped without a tracking number; Amazon is told as soon as one is entered on the order. For letters, tick "No tracking number" for the carrier in the module settings.'];
+            }
         }
-        $idCarrier = (int) $carrier['id_carrier'];
         $carrierName = (string) $carrier['carrier_name'];
 
         $items = [];
@@ -4923,7 +4951,6 @@ class AmazonMarketplacePro extends Module
             $package['carrierName'] = $carrierName;
         }
         $methods = self::currentCarrierKeys((array) json_decode((string) AmzproShop::get('AMZPRO_CARRIER_METHOD', (int) $order->id_shop), true));
-        $current = AmazonOrderCreator::currentCarrier($idCarrier);
         foreach ([$idCarrier, $current] as $id) {
             if ($id && !empty($methods[$id])) {
                 $package['shippingMethod'] = (string) $methods[$id];

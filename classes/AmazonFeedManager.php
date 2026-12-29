@@ -248,9 +248,11 @@ class AmazonFeedManager
     /**
      * Poll all unfinished feeds and parse results for the completed ones.
      *
+     * @param string $feedType only feeds of this type ('' for all)
+     *
      * @return array Summary of what changed this run
      */
-    public function pollPendingFeeds()
+    public function pollPendingFeeds($feedType = '')
     {
         $this->lastError = null;
         $this->ensureTable();
@@ -260,7 +262,8 @@ class AmazonFeedManager
         $rows = Db::getInstance()->executeS(
             'SELECT * FROM `' . _DB_PREFIX_ . 'amazonmarketplacepro_feed`
              WHERE `id_shop` = ' . (int) AmzproShop::actingId() . '
-               AND `processing_status` NOT IN (\'DONE\', \'CANCELLED\', \'FATAL\')
+               AND `processing_status` NOT IN (\'DONE\', \'CANCELLED\', \'FATAL\')'
+               . ($feedType !== '' ? ' AND `feed_type` = \'' . pSQL($feedType) . '\'' : '') . '
              ORDER BY `id_amazonmarketplacepro_feed` ASC
              LIMIT 20'
         );
@@ -292,6 +295,7 @@ class AmazonFeedManager
                     'error_message' => 'Feed ended with status ' . $status,
                 ]);
                 $this->refundRefused($row);
+                $this->shipmentRefused($row, 'Feed ended with status ' . $status);
                 continue;
             }
 
@@ -313,6 +317,7 @@ class AmazonFeedManager
             ]);
             if ($counts['errors'] > 0 && $counts['accepted'] === 0) {
                 $this->refundRefused($row);
+                $this->shipmentRefused($row, isset($counts['issues'][0]['message']) ? $counts['issues'][0]['message'] : '');
             }
             ++$summary['done'];
         }
@@ -412,6 +417,72 @@ class AmazonFeedManager
         }
 
         return $out;
+    }
+
+    /** Poll only the shipments sent without a tracking number. */
+    public function pollShipmentFeeds()
+    {
+        return $this->pollPendingFeeds('POST_ORDER_FULFILLMENT_DATA');
+    }
+
+    /**
+     * The feed that tells Amazon an order was shipped without a tracking
+     * number. The Orders API requires a number; this feed does not.
+     *
+     * @param string $sellerId
+     * @param string $amazonOrderId
+     * @param array $package packageDetail as for the Orders API
+     *
+     * @return string XML
+     */
+    public static function shipmentXml($sellerId, $amazonOrderId, array $package)
+    {
+        $x = function ($v) {
+            return htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+        };
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n"
+            . '<AmazonEnvelope xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="amzn-envelope.xsd">' . "\n"
+            . '  <Header><DocumentVersion>1.01</DocumentVersion><MerchantIdentifier>' . $x($sellerId) . '</MerchantIdentifier></Header>' . "\n"
+            . '  <MessageType>OrderFulfillment</MessageType>' . "\n"
+            . '  <Message>' . "\n"
+            . '    <MessageID>1</MessageID>' . "\n"
+            . '    <OrderFulfillment>' . "\n"
+            . '      <AmazonOrderID>' . $x($amazonOrderId) . '</AmazonOrderID>' . "\n"
+            . '      <FulfillmentDate>' . $x($package['shipDate']) . '</FulfillmentDate>' . "\n"
+            . '      <FulfillmentData>' . "\n"
+            . '        <CarrierCode>' . $x($package['carrierCode']) . '</CarrierCode>' . "\n";
+        if (!empty($package['carrierName'])) {
+            $xml .= '        <CarrierName>' . $x($package['carrierName']) . '</CarrierName>' . "\n";
+        }
+        if (!empty($package['shippingMethod'])) {
+            $xml .= '        <ShippingMethod>' . $x($package['shippingMethod']) . '</ShippingMethod>' . "\n";
+        }
+        $xml .= '      </FulfillmentData>' . "\n";
+        foreach ($package['orderItems'] as $item) {
+            $xml .= '      <Item><AmazonOrderItemCode>' . $x($item['orderItemId']) . '</AmazonOrderItemCode><Quantity>'
+                . (int) $item['quantity'] . '</Quantity></Item>' . "\n";
+        }
+
+        return $xml . '    </OrderFulfillment>' . "\n" . '  </Message>' . "\n" . '</AmazonEnvelope>';
+    }
+
+    /** Amazon refused a shipment: the order counts as not confirmed again. */
+    private function shipmentRefused(array $feed, $why)
+    {
+        if ($feed['feed_type'] !== 'POST_ORDER_FULFILLMENT_DATA'
+            || !preg_match('#<AmazonOrderID>([^<]+)</AmazonOrderID>#', (string) $feed['feed_content'], $m)) {
+            return;
+        }
+        $db = Db::getInstance();
+        $db->execute('UPDATE `' . _DB_PREFIX_ . 'amazonmarketplacepro_order` SET `shipment_confirmed` = 0
+            WHERE `amazon_order_id` = \'' . pSQL($m[1]) . '\' AND `id_shop` = ' . (int) $feed['id_shop']);
+        $db->insert('amazonmarketplacepro_log', [
+            'id_shop' => (int) $feed['id_shop'],
+            'level' => 'warning',
+            'source' => 'hook_shipment',
+            'message' => pSQL(AmzproShop::maskEmails('Amazon refused the shipment of order ' . $m[1] . ': ' . $why)),
+            'date_add' => date('Y-m-d H:i:s'),
+        ]);
     }
 
     /** Amazon refused a refund: its amount can be refunded again. */

@@ -66,8 +66,29 @@ class AmazonTaskRunner
         // scheduler or a button. Claims inside the tasks cover the buttons
         // that do not come through here.
         return AmzproLock::run('task:' . $this->shopId() . ':' . Tools::substr((string) $action, 0, 60), function () use ($action) {
-            return $this->runTask($action);
+            return $this->guard($action, function () use ($action) {
+                return $this->runTask($action);
+            });
         }, ['success' => true, 'action' => $action, 'skipped' => 'another run is in progress'], 1800);
+    }
+
+    /**
+     * Run $task; when it throws, that is its result, so the tasks after it
+     * still run and the log says what happened.
+     *
+     * @return array
+     */
+    private function guard($action, $task)
+    {
+        try {
+            return $task();
+        } catch (Exception $e) {
+            $error = $e->getMessage();
+        } catch (Throwable $e) {
+            $error = $e->getMessage();
+        }
+
+        return ['success' => false, 'action' => $action, 'error' => $error !== '' ? $error : get_class($e)];
     }
 
     private function runTask($action)
@@ -153,6 +174,11 @@ class AmazonTaskRunner
             'Already staged' => $summary['already'],
             'Items unmatched' => $summary['items_unmatched'],
         ]);
+
+        // Did Amazon accept the shipments sent without a tracking number?
+        require_once dirname(__FILE__) . '/AmazonFeedManager.php';
+        $feeds = new AmazonFeedManager($client, $this->getMarketplaceId(), (string) AmzproShop::get('AMZPRO_SELLER_ID'));
+        $feeds->pollShipmentFeeds();
 
         // Retention is a policy requirement, not a convenience, so it is
         // not left to the merchant scheduling a second cron entry: every
@@ -248,8 +274,13 @@ class AmazonTaskRunner
 
         $creator = new AmazonOrderCreator($idCarrier, $idOrderState, (int) $this->shopConfig('PS_LANG_DEFAULT'), $idShop);
         $summary = $creator->createAllPending();
+        $result = ['success' => true, 'action' => 'create_orders', 'summary' => $summary];
+        if ($summary['failed'] > 0) {
+            $result['success'] = false;
+            $result['error'] = implode('; ', $summary['errors']);
+        }
 
-        return ['success' => true, 'action' => 'create_orders', 'summary' => $summary];
+        return $result;
     }
 
     /**

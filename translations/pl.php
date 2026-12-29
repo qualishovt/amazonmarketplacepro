@@ -262,9 +262,11 @@ $_MODULE['<{amazonmarketplacepro}prestashop>configure_ffd2e3df3eb2592fb1ed881aa2
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_290c6c6438af2c879de09af163b9ffbd'] = 'Mapowanie przewoźników (potwierdzenia wysyłki)';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_5ff55765e2788d2f3bc484106db52337'] = 'Który kod przewoźnika Amazon zgłaszać przy potwierdzaniu wysyłki dla zamówień nadanych każdym przewoźnikiem PrestaShop. Nieprzypisani przewoźnicy są rozpoznawani po nazwie.';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_f1cbc156da0c225c5432e0ae95e4e75e'] = 'Gdy zamówienie Amazon otrzyma status Wysłane i ma numer przesyłki (lub otrzyma go później), Amazon dostaje przewoźnika, metodę wysyłki i numer przesyłki. Metoda wysyłki jest opcjonalna, np. DHL Paket; dla przewoźników ustawionych na Other wysyłana jest ich nazwa.';
+$_MODULE['<{amazonmarketplacepro}prestashop>configure_a97ec8357ac6b48255b9a0af7c885a76'] = 'Zaznacz „Bez numeru śledzenia” przy przewoźnikach, którzy nigdy go nie podają, np. przy listach. Ich zamówienia są wtedy zgłaszane do Amazon, gdy tylko otrzymają status Wysłane.';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_2c9525eb0868ea1ac1876153a1589d76'] = 'Przewoźnik PrestaShop';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_12f93e10ecbbedf2eaaeab2bcc736a0d'] = 'Kod przewoźnika Amazon';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_83d893ae1e34a74ab9a068e1d190c764'] = 'Metoda wysyłki';
+$_MODULE['<{amazonmarketplacepro}prestashop>configure_d97c2a1407d924db17ac274c11aac31f'] = 'Bez numeru śledzenia';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_95d33bc08c375488d6785215fb6cd4a6'] = '-- Automatycznie (po nazwie) --';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_526470985a9e399cd83dbf853708ab2c'] = 'Ustawienia importu zamówień';
 $_MODULE['<{amazonmarketplacepro}prestashop>configure_2251ea376c330191edd5eb4694fe7159'] = 'Podatki w importowanych zamówieniach';
@@ -1253,7 +1255,9 @@ $_MODULE['<{amazonmarketplacepro}prestashop>amazonmultimarketplace_6be944b747959
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonordercreator_de85a01da476a9c12357dc927c42f0a2'] = '%s: pominięto (brak dopasowanych produktów)';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonordercreator_0cf756a0faa8363b4746bddd2cf163aa'] = '%1$s: przeniesiono do Zamówień oczekujących (%2$s)';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonordercreator_65ebab53e335ce3c13f02e9747a26b51'] = 'Zamówienie %1$s należy do sklepu „%2$s”. Wybierz tamten sklep u góry strony, a następnie utwórz je tam.';
+$_MODULE['<{amazonmarketplacepro}prestashop>amazonordercreator_f67c44239e844f4dd7dad101faa72f46'] = 'Zamówienie PrestaShop #%1$d zostało utworzone, ale jest niekompletne: %2$s';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonordercreator_35ec8b74dd0d34953897d7e0b0ae069f'] = 'Brak dopasowanych pozycji dla zamówienia %s';
+$_MODULE['<{amazonmarketplacepro}prestashop>amazonordercreator_da1a9f9bb425a14564b8b0d7390202c2'] = '%s: produkt nie istnieje już w PrestaShop';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonordercreator_d68119b3b96f0a80af57ea2d54a1c33c'] = 'niewystarczający stan: %s';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonordercreator_8ac00751d53c82ad61825e0c28b48e1f'] = 'Nie udało się utworzyć klienta dla %s';
 $_MODULE['<{amazonmarketplacepro}prestashop>amazonordercreator_d8bcfe2c439d549f3ca8c7fb28bd9731'] = 'Nie udało się utworzyć adresu dla %s';
