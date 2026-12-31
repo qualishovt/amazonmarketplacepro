@@ -24,7 +24,8 @@ foreach (glob($root . '/admin*', GLOB_ONLYDIR) as $dir) {
     }
 }
 require $root . '/config/config.inc.php';
-foreach (glob(_PS_MODULE_DIR_ . 'amazonmarketplacepro/classes/*.php') as $class) {
+// A test of what PrestaShop itself loads defines AMZPRO_TEST_NO_CLASSES first.
+foreach (defined('AMZPRO_TEST_NO_CLASSES') ? [] : glob(_PS_MODULE_DIR_ . 'amazonmarketplacepro/classes/*.php') as $class) {
     // index.php is the folder guard: it redirects and exits.
     if (basename($class) !== 'index.php') {
         require_once $class;

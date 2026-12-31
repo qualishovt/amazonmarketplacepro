@@ -18,6 +18,15 @@ if (!defined('_PS_VERSION_')) {
 
 require_once dirname(__FILE__) . '/classes/AmzproShop.php';
 
+// The module's other classes load when they are first used, so a hook that
+// runs with only this file loaded never misses one.
+spl_autoload_register(function ($class) {
+    if (preg_match('/^(Amazon|Amzpro)[A-Za-z0-9]+$/D', $class)
+        && is_file(dirname(__FILE__) . '/classes/' . $class . '.php')) {
+        require_once dirname(__FILE__) . '/classes/' . $class . '.php';
+    }
+});
+
 class AmazonMarketplacePro extends Module
 {
     /** Amazon marketplace directory (id => label). */
@@ -117,7 +126,7 @@ class AmazonMarketplacePro extends Module
     {
         $this->name = 'amazonmarketplacepro';
         $this->tab = 'market_place';
-        $this->version = '1.7.2';
+        $this->version = '1.7.3';
         $this->author = 'IntelliPresta';
         $this->need_instance = 1;
         $this->module_key = '90cd26f4540f01bccf36d740e046dea1';
@@ -4671,13 +4680,34 @@ class AmazonMarketplacePro extends Module
         if (!Validate::isLoadedObject($order)) {
             return;
         }
-        AmzproShop::ensureSchema();
-
-        $idShop = (int) $order->id_shop ? (int) $order->id_shop : AmzproShop::actingId();
         $module = $this;
-        AmzproShop::runInShop($idShop, function ($idShop) use ($module, $order, $newState) {
+        $this->withoutStoppingTheOrder($order, function ($idShop) use ($module, $order, $newState) {
             $module->onOrderStatusUpdate($order, $newState, $idShop);
         });
+    }
+
+    /**
+     * Run $callable in the order's shop. PrestaShop calls these hooks while
+     * it saves the order: an error here is logged, it must not keep the
+     * merchant from changing the status or the tracking number.
+     *
+     * @param Order $order
+     * @param callable $callable receives the shop ID
+     */
+    private function withoutStoppingTheOrder($order, $callable)
+    {
+        $error = '';
+        try {
+            AmzproShop::ensureSchema();
+            AmzproShop::runInShop((int) $order->id_shop ? (int) $order->id_shop : AmzproShop::actingId(), $callable);
+        } catch (Exception $e) {
+            $error = $e->getMessage();
+        } catch (Throwable $e) {
+            $error = $e->getMessage();
+        }
+        if ($error !== '') {
+            $this->logActivity('error', 'hook_order', 'Order #' . (int) $order->id . ': Amazon was not told about the change: ' . $error);
+        }
     }
 
     /**
@@ -4690,10 +4720,8 @@ class AmazonMarketplacePro extends Module
         if (!$order || !Validate::isLoadedObject($order) || !$order->hasBeenShipped()) {
             return;
         }
-        AmzproShop::ensureSchema();
-        $idShop = (int) $order->id_shop ? (int) $order->id_shop : AmzproShop::actingId();
         $module = $this;
-        AmzproShop::runInShop($idShop, function ($idShop) use ($module, $order) {
+        $this->withoutStoppingTheOrder($order, function ($idShop) use ($module, $order) {
             if (AmzproShop::get('AMZPRO_SYNC_ORDER_STATUS_HOOK', $idShop) && $module->isProduction()) {
                 $module->confirmShipmentOnAmazon($order);
             }
